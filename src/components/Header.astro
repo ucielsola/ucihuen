@@ -90,9 +90,17 @@ const videoUrl = `https://www.youtube.com/embed/${videoId}?autoplay=1&mute=1&loo
 <script>
 	interface VideoPlayer {
 		mute(): void;
+		getOptions(module: string): string[] | undefined;
+		setOption(module: string, option: string, value: object): void;
 		setPlaybackRate(rate: number): void;
 		playVideo(): void;
 		pauseVideo(): void;
+	}
+	// YouTube can load the viewer's caption track after the player is ready or on a loop.
+	function disableCaptions({ target }: { target: VideoPlayer }) {
+		if (target.getOptions('captions')?.includes('track')) {
+			target.setOption('captions', 'track', {});
+		}
 	}
 	function startVideo(frame: HTMLIFrameElement) {
 		const film = frame.parentElement!;
@@ -111,6 +119,7 @@ const videoUrl = `https://www.youtube.com/embed/${videoId}?autoplay=1&mute=1&loo
 			if (!youtube.YT) return;
 			new youtube.YT.Player(frame, {
 				events: {
+					onApiChange: disableCaptions,
 					onReady: ({ target }: { target: VideoPlayer }) => {
 						target.mute();
 						target.setPlaybackRate(1.25);
@@ -120,6 +129,10 @@ const videoUrl = `https://www.youtube.com/embed/${videoId}?autoplay=1&mute=1&loo
 						if (data !== 1 && data !== 2) return;
 						if (data === 2 && playback.hidden) return;
 						const playing = data === 1;
+						if (playing) {
+							target.mute();
+							disableCaptions({ target });
+						}
 						film.classList.toggle('playing', playing);
 						external.hidden = true;
 						playback.hidden = false;
