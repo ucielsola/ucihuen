@@ -11,16 +11,11 @@
 }
 
 @font-face {
-	font-family: 'Ruluko';
-	font-style: normal;
-	font-weight: 400;
-	src:
-		local(''),
-		url('./fonts/ruluko/ruluko-v19-latin-regular.woff2') format('woff2'),
-		url('./fonts/ruluko/ruluko-v19-latin-regular.woff') format('woff');
+	font-family: 'BrandMark';
+	src: url('/fonts/buginese/mark.woff2') format('woff2');
+	unicode-range: U+1A0A;
 	font-display: swap;
 }
-
 @font-face {
 	font-family: 'Open Sans';
 	font-style: normal;
@@ -58,7 +53,7 @@
 	/* Font families */
 	--font-logo: 'Ovo', serif;
 	--font-body: 'Open Sans', sans-serif;
-	--font-heading: 'Ruluko', sans-serif;
+	--font-heading: 'Ovo', Georgia, serif;
 
 	/* Font sizes - modular scale (1.125 ratio, base 16px) */
 	--text-xs: 0.75rem; /* 12px */
@@ -94,19 +89,24 @@
 	--sections-font: var(--font-heading);
 
 	/* Brand colors */
-	--primary-color: #aa060a;
-	--primary-color-dim: #7a0407ce;
+	--primary-color: #98482f;
+	--primary-color-dim: #79351fce;
 	--secondary-color: #fdb93c;
-	--highlight-color: #37574a;
+	--highlight-color: #243c31;
 	--highlight-color-dim: #2a423a;
 
 	/* Neutral colors */
-	--base-color: #383932;
-	--bg-color: rgb(230, 230, 230);
+	--base-color: #243c31;
+	--bg-color: #f1eee4;
 	--surface-color: #fff;
-	--surface-color-warm: #fdefd6;
+	--surface-color-warm: #f1eee4;
+	--leaf: #606b4f;
+	--linen: #f9f6ed;
+	--honey: #dab27c;
+	--rule: #243c3144;
+	--gutter: max(6.3%, (100% - 88rem) / 2);
 	--surface-color-dark: #000;
-	--text-color: #000;
+	--text-color: var(--base-color);
 	--text-color-light: #fff;
 
 	/* Overlays & backdrops */
@@ -115,8 +115,8 @@
 	--overlay-highlight: rgba(55, 87, 74, 0.5);
 
 	/* Gradients */
-	--gradient-start: var(--secondary-color);
-	--gradient-end: var(--primary-color);
+	--gradient-start: var(--leaf);
+	--gradient-end: var(--highlight-color);
 	--gradient: linear-gradient(90deg, var(--gradient-start) 0%, var(--gradient-end) 100%);
 
 	/* Card gradients - variable based */
@@ -364,8 +364,8 @@ small {
 #svelte {
 	max-width: 1920px;
 	margin-inline: auto;
-	background-color: var(--surface-color);
-	box-shadow: var(--shadow-lg);
+	background-color: var(--linen);
+	color: var(--base-color);
 }
 
 section {
@@ -502,7 +502,7 @@ span.bold {
 
 @media screen and (min-width: 1024px) {
 	body {
-		font-size: 20px;
+		font-size: clamp(1rem, 1.22vw, 1.125rem);
 	}
 
 	/* Responsive typography scale */
@@ -526,5 +526,96 @@ span.bold {
 	.full-width {
 		max-width: unset;
 		width: 100%;
+	}
+}
+
+[hidden] {
+	display: none !important;
+}
+h1,
+h2 {
+	font-family: var(--font-heading);
+	text-shadow: none;
+	letter-spacing: -0.035em;
+}
+main h1 {
+	font-size: clamp(2.2rem, 4vw, 4rem);
+}
+main h2,
+footer h2 {
+	font: 400 clamp(2rem, 3.5vw, 3.75rem)/1.08 var(--font-heading);
+	letter-spacing: -0.048em;
+	margin-bottom: 0.45em;
+}
+a {
+	color: var(--primary-color);
+}
+a:focus-visible,
+button:focus-visible,
+summary:focus-visible {
+	outline: 3px solid var(--honey);
+	outline-offset: 4px;
+}
+.pill,
+.link,
+.eyebrow {
+	display: flex;
+	align-items: center;
+}
+.pill svg,
+.link svg {
+	flex: none;
+}
+.back {
+	position: absolute;
+	inset: 0;
+	height: 100%;
+	width: 100%;
+	object-fit: cover;
+	z-index: -2;
+}
+.pill {
+	justify-content: center;
+	gap: 0.9em;
+	width: fit-content;
+	padding: 0.85em 1.45em;
+	line-height: 1.2;
+	border-radius: 100px;
+	background: var(--linen);
+	color: var(--highlight-color);
+	font-weight: 600;
+	transition: background 0.2s;
+}
+.pill:hover {
+	background: #e9d8b9;
+}
+.eyebrow {
+	gap: 1em;
+	letter-spacing: 0.19em;
+	font: 600 clamp(11px, 0.94vw, 14px)/1.5 var(--font-body);
+	text-transform: uppercase;
+}
+.eyebrow::before {
+	content: '';
+	width: 3.25em;
+	border-top: 1.5px solid var(--honey);
+}
+.link {
+	width: fit-content;
+	gap: 0.65em;
+	font-weight: 600;
+	font-size: 0.95em;
+}
+.link:hover {
+	text-decoration: underline;
+	text-underline-offset: 4px;
+}
+
+a.link {
+	color: inherit;
+}
+@media (max-width: 440px) {
+	.eyebrow {
+		font-size: 10px;
 	}
 }

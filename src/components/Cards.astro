@@ -1,163 +1,73 @@
 ---
-import { getMessages } from '$lib/messages';
+import { getMessages, t } from '$lib/messages';
 import { localizeHref } from '$lib/i18n';
 import { getCabins } from '$lib/data/stay';
-
+import Arrow from './Arrow.astro';
 interface Props {
 	locale: string;
 }
-
 const { locale } = Astro.props;
 const m = getMessages(locale);
-
-const cards = getCabins(locale);
 ---
 
-<div class="container">
+<div class="rooms">
 	{
-		cards.map((card) => (
-			<a class="card" href={localizeHref('/galeria#' + card.id, locale)}>
-				<div class="title-container">
-					<img loading="lazy" src={`/images/${card.id}.webp`} alt={card.alt} />
-					<div class="gradient" />
-					<h3 class="mobile-title">
-						{m.cabin_mobile_title_prefix} <br />
-						{card.mobileGuests}
-					</h3>
-				</div>
-				<div class="description">
-					<div class="title-wrapper">
-						<h3 class="desktop-title">{card.title}</h3>
-						<h4>{card.floors}</h4>
-					</div>
-					{card.homepageRooms.map((room) => (
-						<h5>{room}</h5>
-					))}
-				</div>
-			</a>
-		))
+		getCabins(locale)
+			.reverse()
+			.map((cabin) => (
+				<details name="cabin">
+					<summary>{t(locale, 'home_capacity', { n: cabin.capacity })}</summary>
+					<a href={localizeHref('/galeria', locale) + '#' + cabin.id}>
+						<strong>{cabin.title}</strong>
+						<span>
+							{cabin.floors} · {cabin.homepageRooms.join(' · ')}
+						</span>
+						<span class="link">
+							{m.home_gallery}
+							<Arrow />
+						</span>
+					</a>
+				</details>
+			))
 	}
 </div>
-
 <style>
-	.container {
-		display: grid;
-		grid-template-columns: 1fr 1fr;
-		grid-gap: var(--space-md);
-		place-content: center;
-		width: 100%;
+	.rooms {
+		margin-top: 1.5em;
+		border-bottom: 1px solid var(--rule);
 	}
-	.card {
-		display: block;
-		border-radius: var(--radius-sm);
-		box-shadow: var(--shadow);
-		background: var(--card-gradient-1);
-		text-decoration: none;
+	details {
+		border-top: 1px solid var(--rule);
 	}
-	.gradient {
-		position: absolute;
-		top: 0;
-		height: 100%;
-		width: 100%;
-		border-radius: var(--radius-sm);
-		background: var(--card-gradient-2);
+	summary {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 8px;
+		list-style: none;
+		padding: 1em 0;
+		line-height: 1.3;
+		font-weight: 600;
+		cursor: pointer;
 	}
-	.title-container {
-		position: relative;
-	}
-
-	.title-container > img {
-		width: 100%;
-		height: auto;
-	}
-
-	img {
-		border-radius: var(--radius-sm);
-		box-shadow: var(--shadow);
-	}
-
-	.mobile-title {
-		position: absolute;
-		bottom: 0;
-		width: 100%;
-		color: aliceblue;
-		text-align: center;
-		font-size: var(--text-lg);
-		text-transform: uppercase;
-		text-shadow: var(--text-shadow);
-	}
-
-	.desktop-title {
+	summary::-webkit-details-marker {
 		display: none;
 	}
-	.description {
-		text-align: center;
-		padding-block: 0.7rem;
-		color: var(--text-color);
+	summary::after {
+		content: '+';
+		font: 400 1.5em/1 var(--font-body);
+		color: var(--primary-color);
 	}
-	h4 {
-		font-size: var(--text-base);
+	details[open] summary::after {
+		content: '−';
 	}
-	@media screen and (min-width: 1024px) {
-		.card {
-			display: flex;
-			transition: transform 0.2s var(--easing);
-		}
-
-		.title-container {
-			flex: 0 0 clamp(150px, 22vw, 280px);
-			align-self: flex-start;
-		}
-
-		.card:hover {
-			transform: scale(1.0085);
-		}
-
-		.description {
-			width: 100%;
-		}
-
-		.mobile-title {
-			display: none;
-		}
-		.desktop-title {
-			position: relative;
-			display: inline;
-		}
-
-		.desktop-title::after {
-			position: absolute;
-			width: 100%;
-			content: '';
-			height: 1px;
-			background-color: var(--text-color);
-			bottom: -0.7rem;
-			left: 0;
-		}
-
-		.title-wrapper {
-			--floors-offset: -0.3rem;
-			--floors-inset: 33%;
-			position: relative;
-			margin-block-end: 2rem;
-		}
-
-		h4 {
-			position: absolute;
-			display: block;
-			z-index: var(--z-card-badge);
-			margin-block-start: var(--floors-offset);
-			background-color: var(--surface-color-warm);
-			padding-inline: 1rem;
-			left: var(--floors-inset);
-			text-shadow: var(--text-shadow);
-			font-weight: var(--font-semibold);
-		}
-
-		h5 {
-			padding-block: 0.2rem;
-			font-weight: var(--font-normal);
-			font-size: var(--text-lg);
-		}
+	a {
+		display: grid;
+		gap: 0.5rem;
+		color: inherit;
+		padding-bottom: 1em;
+	}
+	.link {
+		color: var(--primary-color);
 	}
 </style>

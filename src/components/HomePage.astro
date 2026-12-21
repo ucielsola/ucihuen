@@ -2,33 +2,85 @@
 import IconGrid from './IconGrid.astro';
 import Cards from './Cards.astro';
 import Map from './Map.astro';
-import InstagramEmbed from './InstagramEmbed.astro';
+import HomeGallery from './HomeGallery.astro';
+import Arrow from './Arrow.astro';
 import Faq from './Faq.astro';
 import Weather from './WeatherIsland.svelte';
 import SliderReviews from './SliderReviews.svelte';
-import { AIRBNB_URL, BOOKING_URL, PARK_URL, WHATSAPP_URL } from '../lib/config';
+import { DIRECTIONS_URL, PARK_URL, directionsWhatsApp } from '$lib/config';
+import { photoPath } from '$lib/data/photos';
+import { sliderUrl } from '$lib/imagekit';
+import { localizeHref } from '$lib/i18n';
 
 interface Props {
 	locale: string;
 	m: Record<string, string>;
 }
-
 const { locale, m } = Astro.props;
+const garden = photoPath('parque');
 ---
 
-<div class="desktop-grid limited-width">
-	<section id="inicio" class="description marginated">
+<section class="home" id="cabanas">
+	<div class="spread">
+		<HomeGallery {locale} />
+		<div class="intro">
+			<div class="eyebrow">{m.home_cabins_label}</div>
+			<h2>{m.home_orchard}<br /> {m.home_mountains}</h2>
+			<p>{m.home_intro}</p>
+			<Cards {locale} />
+		</div>
+	</div>
+	<IconGrid {locale} />
+</section>
+
+<section class="location" id="ubicacion">
+	<img
+		class="back"
+		src={sliderUrl(garden, 1280)}
+		srcset={`${sliderUrl(garden, 640)} 640w, ${sliderUrl(garden, 1280)} 1280w`}
+		sizes="100vw"
+		alt={m.photo_parque}
+		loading="lazy"
+	/>
+	<div class="eyebrow">{m.home_location_subtitle}</div>
+	<h2>{m.home_nearby}</h2>
+	<p>{m.home_park}</p>
+	<div class="routes">
+		<a class="pill" href={DIRECTIONS_URL} target="_blank" rel="noopener noreferrer">
+			<svg
+				viewBox="0 0 24 24"
+				width="20"
+				height="20"
+				fill="none"
+				stroke="currentColor"
+				stroke-width="1.6"
+				aria-hidden="true"
+				><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"></path><circle
+					cx="12"
+					cy="10"
+					r="3"></circle></svg
+			>{m.home_directions}
+		</a>
+		<a
+			class="link"
+			href={directionsWhatsApp(m.home_request_text)}
+			target="_blank"
+			rel="noopener noreferrer">{m.home_request}<Arrow /></a
+		>
+	</div>
+</section>
+
+<section class="area">
+	<div>
+		<h2>{m.home_map}</h2>
 		<p>
 			{m.home_desc_1_before}
 			<a
 				href="https://turismo.lagopuelo.gob.ar/"
 				target="_blank"
 				rel="noopener noreferrer"
-				title={m.home_link_lago_puelo}
-			>
-				{m.home_desc_1_link}
-			</a>
-			{m.home_desc_1_after}
+				title={m.home_link_lago_puelo}>{m.home_desc_1_link}</a
+			>{m.home_desc_1_after}
 		</p>
 		<p>
 			{m.home_desc_2_before}
@@ -36,292 +88,150 @@ const { locale, m } = Astro.props;
 				href={PARK_URL}
 				target="_blank"
 				rel="noopener noreferrer"
-				title={m.home_link_parque_nacional}
-			>
-				{m.home_desc_2_link}
-			</a>
-			{m.home_desc_2_after}
+				title={m.home_link_parque_nacional}>{m.home_desc_2_link}</a
+			>{m.home_desc_2_after}
 		</p>
-		<div class="booking-actions" aria-label={m.booking_actions_label}>
-			<a
-				class="booking-action booking-action--whatsapp"
-				href={WHATSAPP_URL}
-				target="_blank"
-				rel="noopener noreferrer"
-			>
-				<img class="booking-mark" src="/icons/whatsapp.webp" width="20" height="20" alt="" />
-				{m.booking_whatsapp}
-			</a>
-			<a
-				class="booking-action booking-action--booking"
-				href={BOOKING_URL}
-				target="_blank"
-				rel="noopener noreferrer nofollow"
-				aria-label={m.booking_booking}
-			>
-				<img
-					class="booking-mark booking-mark--symbol"
-					src="/icons/booking-symbol.webp"
-					width="19"
-					height="22"
-					alt=""
-				/>
-				<img
-					class="booking-mark booking-mark--wordmark"
-					src="/icons/booking-wordmark.webp"
-					width="66"
-					height="22"
-					alt=""
-				/>
-			</a>
-			<a
-				class="booking-action booking-action--airbnb"
-				href={AIRBNB_URL}
-				target="_blank"
-				rel="noopener noreferrer nofollow"
-				aria-label={m.booking_airbnb}
-			>
-				<img
-					class="booking-mark booking-mark--symbol"
-					src="/icons/airbnb-symbol.webp"
-					width="20"
-					height="22"
-					alt=""
-				/>
-				<img
-					class="booking-mark booking-mark--wordmark"
-					src="/icons/airbnb-wordmark.webp"
-					width="52"
-					height="22"
-					alt=""
-				/>
-			</a>
-		</div>
-	</section>
-
-	<section class="icon-grid">
-		<h2 class="title">{m.home_amenities_title}</h2>
-		<p class="amenities-desc">{m.home_amenities_desc}</p>
-		<IconGrid locale={locale} />
-	</section>
-
-	<section class="vertical-banner">
-		<div class="banner-weather">
-			<h2 class="title">{m.weather_title}</h2>
-			<Weather client:visible locale={locale} />
-			<InstagramEmbed />
-		</div>
-		<img
-			src="/images/vertical_banner.webp"
-			width="979"
-			height="1565"
-			alt={m.home_vertical_banner_alt}
-		/>
-	</section>
-</div>
-
-<section class="limited-width description">
-	<h2 class="title">{m.home_cabins_title}</h2>
-	<Cards locale={locale} />
-</section>
-
-<section class="limited-width">
-	<h2 class="title">{m.home_location_title}</h2>
-	<h3>
-		<img src="/icons/pin.webp" alt="" role="presentation" class="pin-icon" />
-		{m.home_location_subtitle}
-	</h3>
-	<Map />
-</section>
-
-<section class="limited-width mobile-weather">
-	<h2 class="title">{m.weather_title}</h2>
-	<Weather client:visible locale={locale} />
-	<InstagramEmbed />
-</section>
-
-<section id="resenas" class="no-padding full-width">
-	<div class="limited-width reviews">
-		<h2 class="title">{m.home_reviews_title}</h2>
+		<a class="link" href={localizeHref('/paseos', locale) + '#paseos'}
+			>{m.excursions_heading}<Arrow /></a
+		>
+		<Map />
 	</div>
+	<aside><h2>{m.weather_title}</h2><Weather client:visible {locale} /></aside>
+</section>
 
+<section id="resenas">
+	<h2>{m.home_reviews_title}</h2>
 	<SliderReviews
 		client:visible
-		locale={locale}
+		{locale}
 		loadingText={m.home_reviews_loading}
 		unavailableText={m.home_reviews_unavailable}
 	/>
 </section>
-
 <Faq {m} />
 
 <style>
-	section {
-		padding-inline: var(--padding-inline);
-		padding-block: 1.5rem;
+	.home {
+		background: var(--linen);
+		padding: 7.6vw var(--gutter) 0;
 	}
-
-	section.no-padding {
-		padding: 0;
-	}
-
-	h2 {
-		padding-block-end: 0.5rem;
-		text-align: center;
-		color: var(--base-color);
-	}
-
-	p {
-		margin-block: 0.5rem;
-	}
-
-	.amenities-desc {
-		padding-inline: var(--padding-inline);
-		color: var(--base-color);
-		font-size: var(--text-base);
-		line-height: var(--leading-relaxed);
-	}
-
-	a {
-		color: var(--primary-color);
-		text-decoration: none;
-	}
-
-	.booking-actions {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.65rem;
-		margin-block-start: 1.25rem;
-	}
-
-	.booking-action {
-		display: inline-flex;
+	.spread {
+		display: grid;
+		grid-template-columns: 1.03fr 1fr;
 		align-items: center;
-		justify-content: center;
-		gap: 0.75rem;
-		min-height: 2.75rem;
-		padding: 0.65rem 1rem;
-		border: 1px solid transparent;
-		border-radius: var(--radius-sm);
-		font-weight: 600;
+		gap: 6.5vw;
+	}
+	.intro .eyebrow {
+		color: var(--primary-color);
+	}
+	.intro .eyebrow::before {
+		border-color: var(--primary-color);
+	}
+	.intro > p {
+		color: #465146;
+		max-width: 41em;
+		text-wrap: pretty;
+	}
+	.location {
+		isolation: isolate;
+		background: var(--highlight-color);
+		position: relative;
+		color: white;
+		padding: 6.4vw var(--gutter);
+	}
+	.location::before {
+		background: linear-gradient(90deg, #102617eb, #102617a8 48%, #142a1826 83%);
+	}
+	.location h2 {
+		max-width: 11em;
+		margin: 0.36em 0 0.35em;
+		text-wrap: balance;
+	}
+	.location p {
+		max-width: 32em;
+		text-wrap: pretty;
+	}
+	.routes {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 0.85em;
+		margin-top: 1.7em;
+	}
+	.routes .pill {
+		min-height: 44px;
+	}
+	.routes .link {
+		border-bottom: 1px solid #ffffff95;
+		padding: 0.55em 0;
+	}
+
+	.location::before {
+		content: '';
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+	}
+	.location h2,
+	.intro h2 {
+		font-size: clamp(2.125rem, 4.6vw, 4.75rem);
+		margin: 0.38em 0;
+		line-height: 1.04;
+	}
+	.area {
+		padding: 5vw var(--gutter);
+		display: grid;
+		grid-template-columns: 1.45fr 1fr;
+		align-items: start;
+		gap: 5vw;
+	}
+	.area p {
+		margin-bottom: 1rem;
+	}
+	.area .link {
+		color: var(--primary-color);
+		margin-block: 1.25rem;
+	}
+	#resenas {
+		padding: 3rem 0;
+		background: var(--surface-color-warm);
+	}
+	#resenas h2 {
 		text-align: center;
 	}
-
-	.booking-action--whatsapp {
-		border-color: #075e54;
-		background: #075e54;
-		color: #fff;
-	}
-
-	.booking-action--booking {
-		border-color: #003b95;
-		background: #edf4ff;
-		color: #003b95;
-	}
-
-	.booking-action--airbnb {
-		border-color: #ff5a5f;
-		background: #fff6f6;
-		color: #222;
-	}
-
-	.booking-mark {
-		flex: 0 0 auto;
-		width: auto;
-		height: 1.25rem;
-		box-shadow: none;
-	}
-
-	.booking-action--booking .booking-mark,
-	.booking-action--airbnb .booking-mark {
-		gap: 0.55rem;
-	}
-
-	.booking-action--whatsapp .booking-mark {
-		filter: brightness(0) invert(1);
-	}
-
-	h3 {
-		display: flex;
-	}
-
-	.pin-icon {
-		display: inline-block;
-		width: 1.5rem;
-		height: 1.5rem;
-		margin-inline-end: 0.5rem;
-	}
-
-	.vertical-banner {
-		display: none;
-	}
-
-	@media screen and (min-width: 1024px) {
-		.mobile-weather {
-			display: none;
+	@media (max-width: 900px) {
+		.area {
+			grid-template-columns: 1fr;
+			gap: 2em;
+			padding-block: 2.5rem;
 		}
-
-		.limited-width.reviews {
-			padding-block-start: 3rem;
+		.area aside {
+			justify-items: center;
+			text-align: center;
 		}
-
-		h2 {
-			text-align: start !important;
-			padding-inline-start: 2rem;
+	}
+	@media (max-width: 700px) {
+		.home {
+			padding-top: 36px;
 		}
-
-		h3 {
-			padding-inline-start: 1.2rem;
-		}
-
-		.desktop-grid {
-			display: grid;
-			grid-template-columns: 1.4fr 0.6fr;
-			grid-template-rows: 0.5fr 1.5fr;
-			gap: 0 var(--space-lg-half);
-			grid-template-areas:
-				'description vertical-banner'
-				'icon-grid vertical-banner';
-		}
-
-		.vertical-banner {
+		.spread {
 			display: flex;
-			flex-direction: column;
-			justify-content: space-evenly;
-			grid-area: vertical-banner;
-			width: 100%;
+			flex-direction: column-reverse;
+			gap: 24px;
+			align-items: stretch;
 		}
-
-		.banner-weather {
-			padding-inline: 0.5rem;
+		.location {
+			padding-block: 38px;
 		}
-
-		.vertical-banner img {
-			flex: 0 0 auto;
-			align-self: center;
-			width: 100%;
-			height: auto;
-			max-height: 32rem;
-			object-fit: contain;
-			border-radius: var(--radius-sm);
-			box-shadow: var(--shadow-sm);
+		.location .back {
+			object-position: 65% center;
 		}
-
-		.icon-grid {
-			grid-area: icon-grid;
+		.location::before {
+			background:
+				linear-gradient(90deg, #13291eee, #14251e78), linear-gradient(0deg, #0c241998, transparent);
 		}
-
-		.description {
-			display: block;
-			grid-area: description;
-			box-shadow: var(--shadow);
-			padding: 2rem;
-			border-radius: var(--radius-sm);
-			margin-block-start: 2rem;
-		}
-
-		.description.marginated {
-			margin-inline: var(--padding-inline);
+		.routes {
+			font-size: 0.9rem;
 		}
 	}
 </style>

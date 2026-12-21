@@ -13,3 +13,15 @@ export const bookingOptions = [
 	{ name: 'Airbnb', url: AIRBNB_URL },
 	{ name: 'WhatsApp', url: WHATSAPP_URL, phone: PHONE }
 ];
+
+export const DIRECTIONS_URL =
+	'https://www.google.com/maps/dir/?' +
+	new URLSearchParams({
+		api: '1',
+		destination: 'Cabañas Ucihuen, Lago Puelo, Chubut',
+		destination_place_id: import.meta.env.PUBLIC_GOOGLE_PLACE_ID || 'ChIJVVRMDZnsG5YR8o8ztZR29ec'
+	});
+
+export function directionsWhatsApp(message: string) {
+	return 'https://wa.me/' + PHONE.replace(/\D/g, '') + '?text=' + encodeURIComponent(message);
+}

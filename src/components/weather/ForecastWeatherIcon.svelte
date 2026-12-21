@@ -48,7 +48,7 @@
 		background: rgba(165, 180, 252, 0.1);
 	}
 
-	:global(svg) {
+	.icon-wrapper :global(svg) {
 		color: var(--weather-accent);
 		transition: transform var(--easing);
 	}

@@ -1,7 +1,8 @@
 ---
 import { getMessages } from '$lib/messages';
-import { AIRBNB_URL, BOOKING_URL, PHONE } from '$lib/config';
+import { AIRBNB_URL, BOOKING_URL, PHONE, WHATSAPP_URL } from '$lib/config';
 
+import Arrow from './Arrow.astro';
 interface Props {
 	locale: string;
 }
@@ -11,33 +12,30 @@ const m = getMessages(locale);
 ---
 
 <footer>
-	<div class="divider"></div>
-	<p class="title">{m.footer_find_us}</p>
-	<div class="content">
-		<div class="links">
-			<a
-				href={AIRBNB_URL}
-				target="_blank"
-				rel="noopener noreferrer nofollow"
-				class="airbnb"
-				title="Cabañas Ucihuen en AirBnB.com"
+	<section class="booking" id="consultar">
+		<svg viewBox="0 0 132 38" aria-hidden="true"
+			><path
+				d="m3 29 18-5 14-12 8 6L54 9l6 4L72 2l19 19 8-6 13 10 17 4M32 27l11-9 2 5 9-14-1 10 7-6m-5 13L72 2l-3 13 6-4 3 7 4-5m-1 14 10-6 8 4 1-6 12 9M18 31h92m-63 4h42"
+			></path></svg
+		>
+		<h2>{m.home_booking}</h2>
+		<p>{m.home_rates}</p>
+		<div class="booklinks" aria-label={m.booking_actions_label}>
+			<a href={WHATSAPP_URL} class="pill" target="_blank" rel="noopener noreferrer"
+				>{m.home_whatsapp}<Arrow /></a
 			>
-				<img src="/icons/airbnb.webp" alt="Cabañas Ucihuen en AirBnB.com" />
-			</a>
-			<a
-				href={BOOKING_URL}
-				target="_blank"
-				rel="noopener noreferrer nofollow"
-				class="booking"
-				title="Cabañas Ucihuen en Booking.com"
+			<a href={BOOKING_URL} target="_blank" rel="noopener noreferrer nofollow"
+				>{m.booking_booking}<Arrow /></a
 			>
-				<img src="/icons/booking.webp" alt="Cabañas Ucihuen en Booking.com" />
-			</a>
+			<a href={AIRBNB_URL} target="_blank" rel="noopener noreferrer nofollow"
+				>{m.booking_airbnb}<Arrow /></a
+			>
 		</div>
+	</section><div class="fine-print">
 		<div class="phone">
 			<span>{m.footer_write_us}</span>
 			<span class="copy-wrapper">
-				<button class="copy-btn" data-phone={PHONE} aria-label="Copy phone number">
+				<button class="copy-btn" data-phone={PHONE} aria-label={m.copy_phone}>
 					<span class="phone-number">{PHONE}</span>
 					<svg
 						class="icon-copy"
@@ -70,15 +68,19 @@ const m = getMessages(locale);
 						<polyline points="20 6 9 17 4 12"></polyline>
 					</svg>
 				</button>
-				<span class="tooltip" role="status" style="display:none"></span>
+				<span class="tooltip" role="status" style="display:none">{m.footer_copied}</span>
 			</span>
 		</div>
+
+		<a href="https://www.instagram.com/ucihuen/" target="_blank" rel="noopener noreferrer"
+			>Instagram</a
+		>
+		<nav class="trust-links" aria-label={m.footer_site_info}>
+			<a href={locale === 'es' ? '/about' : `/${locale}/about`}>{m.trust_about_link}</a>
+			<a href={locale === 'es' ? '/contact' : `/${locale}/contact`}>{m.trust_contact_link}</a>
+			<a href={locale === 'es' ? '/privacy' : `/${locale}/privacy`}>{m.trust_privacy_link}</a>
+		</nav>
 	</div>
-	<nav class="trust-links" aria-label={m.footer_site_info}>
-		<a href={locale === 'es' ? '/about' : `/${locale}/about`}>{m.trust_about_link}</a>
-		<a href={locale === 'es' ? '/contact' : `/${locale}/contact`}>{m.trust_contact_link}</a>
-		<a href={locale === 'es' ? '/privacy' : `/${locale}/privacy`}>{m.trust_privacy_link}</a>
-	</nav>
 </footer>
 
 <script>
@@ -88,8 +90,6 @@ const m = getMessages(locale);
 		const iconCopy = document.querySelector<SVGElement>('.icon-copy');
 		const iconCheck = document.querySelector<SVGElement>('.icon-check');
 		if (!btn || !tooltip || !iconCopy || !iconCheck) return;
-
-		const copiedText = btn.closest('.copy-wrapper')?.querySelector('.tooltip')?.textContent || '';
 
 		btn.addEventListener('click', async () => {
 			const phone = btn.dataset.phone || '';
@@ -121,56 +121,7 @@ const m = getMessages(locale);
 
 	initFooter();
 </script>
-
 <style>
-	footer {
-		padding-block: 1rem;
-	}
-	.divider {
-		height: 5px;
-		border-radius: var(--radius-sm);
-		width: 99%;
-		margin-inline: auto;
-		margin-block-end: 1rem;
-		background: var(--gradient);
-	}
-
-	.title {
-		font-size: var(--text-base);
-		padding-inline: var(--padding-inline);
-		padding-block: 0.5rem;
-	}
-
-	.content {
-		padding-inline: var(--padding-inline);
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		gap: 0.5rem;
-	}
-
-	.trust-links {
-		display: flex;
-		flex-wrap: wrap;
-		justify-content: center;
-		gap: 1rem;
-		padding: 1rem var(--padding-inline);
-		font-size: var(--text-sm);
-	}
-
-	a {
-		text-decoration: none;
-		color: var(--text-color);
-		font-weight: var(--font-light);
-	}
-
-	.links {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		gap: 0.5rem;
-	}
-
 	.phone {
 		display: flex;
 		flex-wrap: wrap;
@@ -231,25 +182,84 @@ const m = getMessages(locale);
 		}
 	}
 
-	@media (min-width: 1024px) {
-		.divider {
-			width: 99.8%;
-		}
+	footer {
+		background: var(--highlight-color);
+		color: var(--linen);
+	}
+	.fine-print,
+	.trust-links {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 1.25em;
+		flex-wrap: wrap;
+	}
+	.fine-print {
+		border-top: 1px solid #ffffff40;
+		padding: 1.7rem var(--gutter);
+		font-size: 0.9rem;
+	}
+	a {
+		color: inherit;
+	}
+	a:hover {
+		text-decoration: underline;
+		text-underline-offset: 0.25em;
+	}
+	.booking {
+		background: var(--highlight-color);
+		color: var(--linen);
+		text-align: center;
+		padding: 4.2vw var(--gutter) 6vw;
+	}
+	.booklinks {
+		justify-content: center;
+		flex-wrap: wrap;
+		gap: 1.8em;
+		font-weight: 600;
+		margin-top: 2em;
+	}
+	.booklinks a:not(.pill) {
+		display: flex;
+		gap: 0.45em;
+		align-items: center;
+	}
+	.booking > svg {
+		width: 9em;
+		height: 2.7em;
+		stroke-width: 1.4;
+		color: var(--honey);
+		margin: 0 auto;
+	}
 
-		.content {
-			flex-direction: row;
-			justify-content: space-between;
+	.booking > svg {
+		fill: none;
+		stroke: currentColor;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+	.booking h2 {
+		margin-top: 0.35em;
+	}
+	.booklinks {
+		display: flex;
+		align-items: center;
+	}
+	.booklinks .pill {
+		color: var(--highlight-color);
+	}
+	@media (max-width: 700px) {
+		.booking {
+			padding-block: 38px;
 		}
-
-		.links {
-			flex-direction: row;
-			gap: 1rem;
+		.booklinks {
+			gap: 1.5em;
+			font-size: 0.95rem;
 		}
-
-		.airbnb,
-		.booking,
-		.phone {
-			padding-inline: 1rem;
+		.booklinks .pill {
+			width: 100%;
+			max-width: 305px;
+			padding: 1.15em;
 		}
 	}
 </style>

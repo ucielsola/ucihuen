@@ -467,3 +467,26 @@ test('public agent endpoints return the appropriate media types over local HTTP'
 		await server.stop();
 	}
 });
+
+test('localized homepages keep the original video, directions and CDN gallery', async () => {
+	for (const locale of locales) {
+		const prefix = locale === 'es' ? '' : '/' + locale;
+		const home = await htmlFor(prefix || '/');
+		const m = JSON.parse(await read('../messages/' + locale + '.json'));
+		assert.match(home, /youtube\.com\/embed\/ZwqyXout2Xo\?autoplay=1/);
+		assert.ok(home.includes(m.home_directions));
+		assert.ok(home.includes(m.home_nearby));
+		assert.ok(home.includes('destination_place_id='));
+		assert.ok(home.includes(encodeURIComponent(m.home_request_text)));
+		for (const anchor of ['cabanas', 'ubicacion', 'consultar'])
+			assert.ok(home.includes('id="' + anchor + '"'));
+		const gallery = await htmlFor(prefix + '/galeria');
+		const photos = new Set(
+			[...gallery.matchAll(/ucihuen-2026\/([a-z]+)\.webp/g)].map((match) => match[1])
+		);
+		assert.equal(photos.size, 15);
+		for (const name of photos) assert.ok(m['photo_' + name]);
+		assert.ok(home.includes('ucihuen-2026/matrimonial.webp'));
+		assert.ok(home.includes('ucihuen-2026/parque.webp'));
+	}
+});

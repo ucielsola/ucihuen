@@ -1,227 +1,316 @@
 ---
 import { getMessages } from '$lib/messages';
-import { localizeHref } from '$lib/i18n';
-
+import Nav from './Nav.astro';
+import Arrow from './Arrow.astro';
 interface Props {
 	locale: string;
-	heading?: string;
+	currentPath: string;
 }
-
-const { locale, heading } = Astro.props;
+const { locale, currentPath } = Astro.props;
 const m = getMessages(locale);
+const isHome = currentPath === '/';
+const videoId = 'ZwqyXout2Xo';
+const videoUrl = `https://www.youtube.com/embed/${videoId}?autoplay=1&mute=1&loop=1&controls=0&fs=0&showinfo=0&rel=0&playlist=${videoId}&playsinline=1&disablekb=1&modestbranding=1&enablejsapi=1`;
 ---
 
-<header>
-	<img
-		class="cover"
-		src="/images/cover.webp"
-		width="2048"
-		height="750"
-		fetchpriority="high"
-		alt="Cabañas Ucihuen - Lago Puelo"
-	/>
-	<iframe
-		id="yt-bg"
-		data-src="https://www.youtube.com/embed/ZwqyXout2Xo?autoplay=1&mute=1&loop=1&controls=0&fs=0&showinfo=0&rel=0&playlist=ZwqyXout2Xo&playsinline=1&disablekb=1&modestbranding=1&enablejsapi=1"
-		title="Video de fondo - Cabañas Ucihuen"
-		frameborder="0"
-		allow="autoplay; encrypted-media"
-		loading="lazy"></iframe>
-	<div class="row">
-		<div class="logo">
-			<a href={localizeHref('/', locale)} title={m.header_home_title}>
-				{
-					heading ? (
-						<h1>{heading}</h1>
-					) : (
-						<div class="brand">
-							Cabañas <span>Ucihuen</span>
-						</div>
-					)
-				}
-			</a>
-		</div>
-		<p class="copy">
-			{m.header_tagline}
-		</p>
+<header id="inicio" class:list={['hero', { 'hero--compact': !isHome }]}>
+	<div class="film" aria-hidden="true">
+		<img
+			class="back"
+			src="/images/cover.webp"
+			alt=""
+			width="2048"
+			height="750"
+			fetchpriority="high"
+		/>
+		{
+			isHome && (
+				<iframe
+					id="yt-bg"
+					data-src={videoUrl}
+					title={m.hero_video}
+					tabindex="-1"
+					allow="autoplay; encrypted-media"
+					referrerpolicy="strict-origin-when-cross-origin"
+				/>
+			)
+		}
 	</div>
+	<Nav {locale} {currentPath} />
+	{
+		isHome && (
+			<div class="hero-copy">
+				<div class="eyebrow">{m.hero_region}</div>
+				<h1>
+					{m.hero_title}{' '}
+					<>
+						<br />
+						<em>Lago Puelo</em>
+					</>
+				</h1>
+				<div class="actions">
+					<a class="line" href="#cabanas">
+						{m.hero_cabins}
+						<Arrow direction="down" />
+					</a>
+					<button
+						type="button"
+						class="watch"
+						hidden
+						data-pause={m.hero_pause}
+						data-resume={m.hero_resume}
+					>
+						<>
+							<span class="circle">
+								<svg viewBox="0 0 24 24" aria-hidden="true">
+									<path d="M6 4h3v16H6zM15 4h3v16h-3z" />
+								</svg>
+							</span>
+							<span>{m.hero_pause}</span>
+						</>
+					</button>
+					<a
+						class="watch original"
+						href={'https://www.youtube.com/watch?v=' + videoId}
+						target="_blank"
+						rel="noopener"
+					>
+						<span class="circle">
+							<svg viewBox="0 0 24 24" aria-hidden="true">
+								<path d="m6 4 14 8-14 8z" />
+							</svg>
+						</span>
+						{m.hero_video}
+					</a>
+				</div>
+			</div>
+		)
+	}
 </header>
-
 <script>
-	function initHeader() {
-		const iframe = document.getElementById('yt-bg') as HTMLIFrameElement | null;
-		const cover = document.querySelector('.cover') as HTMLImageElement | null;
-		const overlay = document.querySelector('.row') as HTMLDivElement | null;
-		if (!iframe || !cover || !overlay) return;
-		iframe.src = iframe.dataset.src || '';
-
-		function onPlayerReady(player: any) {
-			player.setPlaybackRate(1.25);
-			iframe.classList.add('visible');
-			cover.classList.add('hidden');
-			overlay.classList.add('hidden');
+	interface VideoPlayer {
+		mute(): void;
+		setPlaybackRate(rate: number): void;
+		playVideo(): void;
+		pauseVideo(): void;
+	}
+	function startVideo(frame: HTMLIFrameElement) {
+		const film = frame.parentElement!;
+		const playback = document.querySelector<HTMLButtonElement>('button.watch')!;
+		const external = document.querySelector<HTMLAnchorElement>('.watch.original')!;
+		function fallback() {
+			film.classList.remove('playing');
+			playback.hidden = true;
+			external.hidden = false;
 		}
-
-		(window as any).onYTPlayerReady = onPlayerReady;
-
-		if (!(window as any).YT) {
-			(window as any).onYouTubeIframeAPIReady = () => {
-				createPlayer();
-			};
-			const tag = document.createElement('script');
-			tag.src = 'https://www.youtube.com/iframe_api';
-			document.head.appendChild(tag);
-		} else {
-			createPlayer();
-		}
-
-		function createPlayer() {
-			new (window as any).YT.Player('yt-bg', {
+		const youtube = window as typeof window & {
+			YT?: { Player: new (frame: HTMLIFrameElement, options: object) => VideoPlayer };
+			onYouTubeIframeAPIReady?: () => void;
+		};
+		function init() {
+			if (!youtube.YT) return;
+			new youtube.YT.Player(frame, {
 				events: {
-					onReady: (e: any) => onPlayerReady(e.target)
+					onReady: ({ target }: { target: VideoPlayer }) => {
+						target.mute();
+						target.setPlaybackRate(1.25);
+						target.playVideo();
+					},
+					onStateChange: ({ data, target }: { data: number; target: VideoPlayer }) => {
+						if (data !== 1 && data !== 2) return;
+						if (data === 2 && playback.hidden) return;
+						const playing = data === 1;
+						film.classList.toggle('playing', playing);
+						external.hidden = true;
+						playback.hidden = false;
+						playback.lastElementChild!.textContent = (
+							playing ? playback.dataset.pause : playback.dataset.resume
+						)!;
+						playback
+							.querySelector('path')!
+							.setAttribute('d', playing ? 'M6 4h3v16H6zM15 4h3v16h-3z' : 'm6 4 14 8-14 8z');
+						playback.onclick = () => (playing ? target.pauseVideo() : target.playVideo());
+					},
+					onError: fallback
 				}
 			});
 		}
-
-		setTimeout(() => {
-			iframe.classList.add('visible');
-			cover.classList.add('hidden');
-			overlay.classList.add('hidden');
-		}, 4000);
+		frame.src = frame.dataset.src!;
+		if (youtube.YT?.Player) {
+			init();
+			return;
+		}
+		youtube.onYouTubeIframeAPIReady = init;
+		const api = document.createElement('script');
+		api.src = 'https://www.youtube.com/iframe_api';
+		api.onerror = fallback;
+		document.head.appendChild(api);
 	}
-
-	if ('requestIdleCallback' in window) {
-		window.requestIdleCallback(initHeader, { timeout: 3000 });
-	} else {
-		window.setTimeout(initHeader, 1500);
-	}
+	const frame = document.querySelector<HTMLIFrameElement>('#yt-bg');
+	if (frame && !matchMedia('(prefers-reduced-motion: reduce)').matches) startVideo(frame);
 </script>
 
 <style>
-	a {
-		text-decoration: none;
+	.actions,
+	.watch,
+	.line {
+		display: flex;
+		align-items: center;
 	}
-	header {
-		position: relative;
-		height: clamp(12rem, 40vw, 36rem);
-		overflow: hidden;
+	.hero a {
+		color: inherit;
 	}
-
-	.cover,
-	iframe {
-		display: block;
-		width: 100%;
-		height: 100%;
+	.watch {
 		border: none;
-		pointer-events: none;
-		object-fit: cover;
+		padding: 0;
+		color: inherit;
+		cursor: pointer;
+		background: none;
 	}
-
-	.cover {
+	.watch:hover {
+		text-decoration: underline;
+		text-underline-offset: 4px;
+	}
+	.hero {
 		position: relative;
-		z-index: 1;
-		transition: opacity 1s ease;
+		isolation: isolate;
+		overflow: hidden;
+		background: var(--highlight-color);
+		color: #fffdf5;
+		padding: 0 var(--gutter);
+		display: flex;
+		flex-direction: column;
+		min-height: clamp(410px, 55vw, 810px);
 	}
-	.cover.hidden {
-		opacity: 0;
-	}
-
-	iframe {
+	.hero::before {
+		content: '';
 		position: absolute;
 		inset: 0;
-		height: 100%;
-		opacity: 0;
-		transition: opacity 1s ease;
+		z-index: -1;
+		background:
+			linear-gradient(
+				180deg,
+				rgba(9, 25, 18, 0.66),
+				transparent 34%,
+				transparent 54%,
+				rgba(8, 24, 15, 0.44)
+			),
+			linear-gradient(
+				90deg,
+				rgba(14, 30, 19, 0.74),
+				rgba(13, 30, 17, 0.44) 37%,
+				rgba(15, 22, 10, 0.02) 65%,
+				rgba(8, 24, 13, 0.12)
+			);
 	}
-	iframe.visible {
+	.film {
+		position: absolute;
+		inset: 0;
+		overflow: hidden;
+		z-index: -2;
+		pointer-events: none;
+		container-type: size;
+	}
+	.film iframe {
+		position: absolute;
+		left: 50%;
+		top: 50%;
+		transform: translate(-50%, -50%);
+		border: none;
+		width: max(100cqw, 177.78cqh);
+		height: max(56.25cqw, 100cqh);
+		opacity: 0;
+		transition: opacity 0.6s;
+	}
+	.film.playing iframe {
 		opacity: 1;
+		transition-delay: 2.6s;
 	}
-
-	.row {
-		position: absolute;
-		inset: 0;
-		z-index: 2;
+	.film .back {
+		z-index: auto;
+	}
+	.actions .watch {
+		font-weight: 600;
+	}
+	.hero-copy {
+		margin: auto 0 0;
+		padding: 8vw 0 6.4vw;
+	}
+	h1 {
+		font: 400 clamp(56px, 8.65vw, 138px)/0.96 var(--font-heading);
+		letter-spacing: -0.062em;
+		margin: 0.28em 0 0.49em -0.035em;
+	}
+	h1 em {
+		font:
+			italic 1.04em/0.99 Georgia,
+			'Times New Roman',
+			serif;
+		letter-spacing: -0.055em;
+	}
+	.actions {
+		justify-content: space-between;
+		gap: 12px;
+		font-size: clamp(12px, 1.18vw, 17px);
+		font-weight: 600;
+	}
+	.watch {
+		gap: 0.8em;
+	}
+	.circle {
 		display: grid;
-		place-content: end;
-		padding-inline: var(--padding-inline);
-		padding-block-end: 0.5rem;
-		pointer-events: none;
-		transition: opacity 1s ease;
+		place-items: center;
+		width: 3.05em;
+		height: 3.05em;
+		border-radius: 50%;
+		border: 1px solid #ffffffb3;
+		background: #13211633;
+	}
+	.watch svg {
+		height: 1.05em;
+		width: 1.05em;
+		fill: currentColor;
+		margin-left: 0.15em;
+	}
+	.line {
+		gap: 1em;
+		border-bottom: 1px solid #ffffffad;
+		padding: 0.45em 0;
 	}
 
-	.row.hidden {
-		opacity: 0;
-		pointer-events: none;
+	.hero--compact {
+		min-height: 0;
+		padding-bottom: 1.5rem;
+		overflow: visible;
+		z-index: 30;
+		background: var(--highlight-color);
 	}
-
-	.row :global(a) {
-		pointer-events: auto;
-	}
-
-	.logo :is(h1, .brand) {
-		font-size: var(--text-4xl);
-		line-height: var(--leading-none);
-		font-family: var(--font-logo);
-		color: var(--secondary-color);
-		filter: var(--drop-shadow);
-	}
-
-	.logo :is(h1, .brand) span {
-		position: relative;
-		display: block;
-		width: min-content;
-		font-size: var(--text-5xl);
-		line-height: var(--leading-none);
-	}
-	.logo :is(h1, .brand) span::after {
-		content: 'ᨊ';
-		position: absolute;
-		top: -3rem;
-		right: 1rem;
-	}
-
-	.copy {
-		color: var(--text-color-light);
-		font-family: var(--font-body);
-		font-size: var(--text-sm);
-		letter-spacing: var(--tracking-tight);
-		text-transform: uppercase;
-		text-shadow: var(--text-shadow);
-	}
-
-	@media screen and (min-width: 1024px) {
-		header {
-			box-shadow: var(--shadow-lg);
+	@media (max-width: 700px) {
+		.hero:not(.hero--compact) {
+			min-height: 465px;
 		}
-
-		.row {
-			display: flex;
-			align-items: center;
-			justify-content: center;
+		.hero .back {
+			object-position: 57% center;
 		}
-
-		.logo :is(h1, .brand) {
-			font-size: 3.5rem;
-			line-height: var(--leading-none);
-			padding-inline-end: 2rem;
+		.hero::before {
+			background:
+				linear-gradient(#0c1e14c4, transparent 34%, #0b1d12a8 56%, #091b10d6),
+				linear-gradient(90deg, #0e20144d, transparent 88%);
 		}
-
-		.logo :is(h1, .brand) span {
-			width: min-content;
-			font-size: var(--text-6xl);
-			line-height: 1.1;
+		.hero-copy {
+			padding: 85px 0 33px;
 		}
-		.logo :is(h1, .brand) span::after {
-			top: -4.5rem;
-			right: 1rem;
+		h1 {
+			font-size: clamp(45px, 13.6vw, 66px);
+			margin: 0.38em 0 0.54em;
 		}
-
-		.copy {
-			font-size: var(--text-2xl);
-			font-weight: var(--font-semibold);
-			letter-spacing: var(--tracking-tight);
-			width: 50vw;
-			text-shadow: var(--text-shadow);
+	}
+	@media (max-width: 380px) {
+		.actions {
+			font-size: 11px;
+		}
+		.circle {
+			flex-shrink: 0;
 		}
 	}
 </style>

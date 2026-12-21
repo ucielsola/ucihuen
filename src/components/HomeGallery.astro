@@ -1,0 +1,106 @@
+---
+import { getMessages } from '$lib/messages';
+import { localizeHref } from '$lib/i18n';
+import { getPhotos } from '$lib/data/photos';
+import Arrow from './Arrow.astro';
+interface Props {
+	locale: string;
+}
+const { locale } = Astro.props;
+const m = getMessages(locale);
+const photos = getPhotos(locale).slice(0, 6);
+const gallery = localizeHref('/galeria', locale) + '#galeria';
+---
+
+<figure aria-label={m.nav_gallery} id="home-gallery">
+	<a href={gallery} class="slide">
+		{
+			photos.map((photo, i) => (
+				<img
+					hidden={i > 0}
+					src={photo.src}
+					srcset={photo.srcset}
+					sizes="(max-width: 700px) 88vw, 45vw"
+					alt={photo.alt}
+					loading={i ? 'lazy' : 'eager'}
+				/>
+			))
+		}
+	</a>
+	<figcaption class="gallerybar">
+		<span class="count" aria-live="polite">01 / {String(photos.length).padStart(2, '0')}</span>
+		<a class="link" href={gallery}>{m.home_gallery}<Arrow /></a>
+		<button hidden aria-label={m.home_previous} data-step="-1"><Arrow direction="left" /></button>
+		<button hidden aria-label={m.home_next} data-step="1"><Arrow direction="right" /></button>
+	</figcaption>
+</figure>
+<script>
+	const gallery = document.getElementById('home-gallery')!;
+	const photos = Array.from(gallery.querySelectorAll('img'));
+	const number = (n: number) => String(n).padStart(2, '0');
+	let current = 0;
+	for (const button of gallery.querySelectorAll('button')) {
+		button.hidden = false;
+		button.onclick = () => {
+			current = (current + Number(button.dataset.step) + photos.length) % photos.length;
+			photos.forEach((p, n) => (p.hidden = n !== current));
+			gallery.querySelector('.count')!.textContent =
+				number(current + 1) + ' / ' + number(photos.length);
+		};
+	}
+</script>
+
+<style>
+	.slide {
+		display: block;
+		position: relative;
+		overflow: hidden;
+		border-radius: 3px;
+		aspect-ratio: 1.15;
+		background: var(--leaf);
+	}
+	.slide img {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		display: block;
+	}
+	.gallerybar {
+		display: flex;
+		align-items: center;
+		margin-top: 1em;
+		gap: 0.65em;
+	}
+	.gallerybar button {
+		display: grid;
+		place-items: center;
+		width: 2.85em;
+		height: 2.85em;
+		border: 1px solid #243c315c;
+		border-radius: 50%;
+		background: transparent;
+		color: inherit;
+		padding: 0;
+		cursor: pointer;
+		flex-shrink: 0;
+		min-width: 44px;
+		min-height: 44px;
+	}
+	.gallerybar button:hover {
+		color: var(--linen);
+		background: var(--highlight-color);
+	}
+	.count {
+		font-variant-numeric: tabular-nums;
+		font-size: 0.9em;
+		letter-spacing: 0.1em;
+		color: var(--leaf);
+		margin-right: auto;
+	}
+
+	@media (max-width: 700px) {
+		.slide {
+			aspect-ratio: 1.35;
+		}
+	}
+</style>

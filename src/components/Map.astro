@@ -16,8 +16,8 @@ const apiKey = import.meta.env.PUBLIC_API_KEY;
 				stroke-linecap="round"
 				stroke-linejoin="round"
 			>
-				<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
-				<circle cx="12" cy="10" r="3" />
+				<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"></path>
+				<circle cx="12" cy="10" r="3"></circle>
 			</svg>
 		</span>
 	</div>
@@ -27,8 +27,7 @@ const apiKey = import.meta.env.PUBLIC_API_KEY;
 		title="Cabañas Ucihuen | Lago Puelo, Chubut, Arg."
 		allowfullscreen
 		loading="lazy"
-		src={`https://www.google.com/maps/embed/v1/place?key=${apiKey}&q=Cabanas+Ucihuen`}
-	></iframe>
+		src={`https://www.google.com/maps/embed/v1/place?key=${apiKey}&q=Cabanas+Ucihuen`}></iframe>
 </div>
 
 <script>
@@ -49,14 +48,15 @@ const apiKey = import.meta.env.PUBLIC_API_KEY;
 <style>
 	.wrapper {
 		border-radius: var(--radius-sm);
-		background: linear-gradient(var(--accent-teal) 0%, var(--accent-gold) 100%);
-		padding: 2px;
-		box-shadow: var(--shadow);
+		background: var(--rule);
+		padding: 1px;
+		overflow: hidden;
 		position: relative;
 		margin-top: 0.5rem;
 	}
 
 	iframe {
+		display: block;
 		width: 100%;
 		aspect-ratio: 16 / 9;
 		border-radius: var(--radius-sm);

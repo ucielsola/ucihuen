@@ -1,11 +1,8 @@
 ---
 import Header from '../components/Header.astro';
-import Nav from '../components/Nav.astro';
 import Footer from '../components/Footer.astro';
 import FabWhatsApp from '../components/FabWhatsApp.astro';
-import LangToggle from '../components/LangToggle.svelte';
 import { localizeHref, delocalizePath } from '../lib/i18n';
-import { getMessages } from '../lib/messages';
 import WebMcp from '../components/WebMcp.astro';
 import SpeedInsights from '@vercel/speed-insights/astro';
 
@@ -15,7 +12,6 @@ interface Props {
 
 const { locale = 'es' } = Astro.props;
 const currentPath = delocalizePath(Astro.url.pathname);
-const m = getMessages(locale);
 ---
 
 <!doctype html>
@@ -25,8 +21,9 @@ const m = getMessages(locale);
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<link rel="icon" href="/favicon.png" />
 		<meta name="google-site-verification" content="HtkNKZnoCCzIf01im9a6t7ywPOF-Ya1JJKtMQGI7EAM" />
-		<link rel="preconnect" href="https://www.youtube-nocookie.com" />
+		<link rel="preconnect" href="https://www.youtube.com" />
 		<link rel="preconnect" href="https://i.ytimg.com" />
+		<link rel="preconnect" href="https://ik.imagekit.io" />
 		<link rel="describedby" href="/llms.txt" />
 		<link rel="describedby" href={localizeHref('/agents', locale)} />
 		{
@@ -49,45 +46,14 @@ const m = getMessages(locale);
 	</head>
 	<body>
 		<div id="svelte">
-			<LangToggle client:load locale={locale} />
-			<Header locale={locale} heading={currentPath === '/' ? m.home_title : undefined} />
-			<div class="nav-container">
-				<Nav locale={locale} currentPath={currentPath} />
-			</div>
+			<Header locale={locale} currentPath={currentPath} />
 			<main>
 				<slot />
 				<WebMcp locale={locale} />
 				<FabWhatsApp locale={locale} />
-				<Footer locale={locale} />
 			</main>
+			<Footer locale={locale} />
 			<SpeedInsights />
 		</div>
 	</body>
 </html>
-
-<style>
-	main {
-		position: relative;
-		background: linear-gradient(
-			180deg,
-			rgba(255, 255, 255, 0.5) 0%,
-			rgba(255, 255, 255, 0.5) 90%,
-			var(--overlay-highlight) 100%
-		);
-	}
-
-	.nav-container {
-		width: 100%;
-		margin-block-start: 1rem;
-	}
-
-	@media screen and (min-width: 1024px) {
-		main {
-			padding-block-start: 2rem;
-		}
-		.nav-container {
-			position: absolute;
-			margin-block-start: -15vh;
-		}
-	}
-</style>

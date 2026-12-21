@@ -1,156 +1,231 @@
 ---
+import { localizeHref, locales } from '$lib/i18n';
 import { getMessages } from '$lib/messages';
-import { localizeHref } from '$lib/i18n';
+import Arrow from './Arrow.astro';
 
 interface Props {
 	locale: string;
 	currentPath: string;
 }
-
 const { locale, currentPath } = Astro.props;
 const m = getMessages(locale);
-
-const items = [
-	{ href: localizeHref('/', locale), hash: '#inicio', label: m.nav_home, active: currentPath === '/' },
-	{
-		href: localizeHref('/galeria', locale),
-		hash: '#galeria',
-		label: m.nav_gallery,
-		active: currentPath === '/galeria'
-	},
-	{
-		href: localizeHref('/paseos', locale),
-		hash: '#paseos',
-		label: m.nav_excursions,
-		active: currentPath === '/paseos'
-	}
-];
+const home = localizeHref('/', locale);
+const names: Record<string, string> = { es: 'Español', en: 'English', pt: 'Português' };
 ---
 
-<nav>
-	<div class="background">
-		{items.map((item) => (
-			<a
-				href={`${item.href}${item.hash}`}
-				class:list={[item.active ? 'active' : '']}
-				data-hash={item.hash}
-				title={item.label}
-			>
-				{item.label}
-				<span class:list={['underline', item.active ? 'active' : '']} />
-			</a>
-		))}
-	</div>
-</nav>
-
-<script>
-	function initNav() {
-	const links = document.querySelectorAll<HTMLAnchorElement>('nav a[data-hash]');
-
-	links.forEach((link) => {
-		link.addEventListener('click', (event) => {
-			const targetUrl = new URL(link.href);
-			const currentPath = window.location.pathname.replace(
-				new RegExp(`^(/en|/pt)?`),
-				''
-			) || '/';
-				const targetPath = targetUrl.pathname.replace(
-					new RegExp(`^(/en|/pt)?`),
-				''
-			) || '/';
-
-			if (targetPath === currentPath) {
-				const element = document.querySelector(targetUrl.hash);
-				if (element) {
-					event.preventDefault();
-					element.scrollIntoView({ behavior: 'smooth' });
-				}
+<div class="bar">
+	<a class="brand" href={home} aria-label={m.nav_home + ' · Cabañas Ucihuen'}
+		>Cabañas<span>Ucihuen</span></a
+	>
+	<nav id="navegacion" aria-label={m.nav_menu}>
+		<a href={home + '#cabanas'}>{m.nav_cabins}</a>
+		<a href={localizeHref('/galeria', locale) + '#galeria'}>{m.nav_gallery}</a>
+		<a href={localizeHref('/paseos', locale) + '#paseos'}>{m.nav_excursions}</a>
+		<a href={home + '#ubicacion'}>{m.nav_location}</a>
+	</nav>
+	<details class="language">
+		<summary aria-label={m.nav_language}
+			>{locale.toUpperCase()}<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"
+				><path d="m1 4 5 5 5-5" fill="none" stroke="currentColor"></path></svg
+			></summary
+		>
+		<div>
+			{
+				locales
+					.filter((lang) => lang !== locale)
+					.map((lang) => (
+						<a lang={lang} hreflang={lang} href={localizeHref(currentPath, lang)}>
+							{names[lang]}
+						</a>
+					))
 			}
-		});
-		});
+		</div>
+	</details>
+	<a class="pill" href="#consultar">{m.nav_contact}<Arrow /></a>
+	<button
+		type="button"
+		class="menu"
+		hidden
+		aria-controls="navegacion"
+		aria-expanded="false"
+		aria-label={m.nav_menu}
+		><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"
+			><path stroke="currentColor" stroke-width="1.6" d="M2 7h20M2 13h20M2 19h20"></path></svg
+		></button
+	>
+</div>
+<script>
+	const menu = document.querySelector<HTMLButtonElement>('.bar .menu')!;
+	const bar = menu.closest('.bar')!;
+	const language = bar.querySelector('details')!;
+	menu.hidden = false;
+	function toggleNav(open: boolean) {
+		bar.classList.toggle('open', open);
+		menu.setAttribute('aria-expanded', String(open));
 	}
-
-	initNav();
+	menu.onclick = () => toggleNav(!bar.classList.contains('open'));
+	document.addEventListener('click', (e) => {
+		if (!(e.target instanceof Element)) return;
+		if (!menu.contains(e.target)) toggleNav(false);
+		if (!language.contains(e.target)) language.open = false;
+	});
+	document.addEventListener('keydown', (e) => {
+		if (e.key !== 'Escape') return;
+		if (bar.classList.contains('open')) menu.focus();
+		toggleNav(false);
+		language.open = false;
+	});
+	for (const link of language.querySelectorAll('a'))
+		link.addEventListener('click', () => {
+			link.hash = location.hash;
+		});
 </script>
 
 <style>
-	.background {
+	.bar,
+	nav,
+	.language summary {
 		display: flex;
-		flex-direction: row;
 		align-items: center;
-		justify-content: space-evenly;
-		font-size: var(--text-xl);
+	}
+	.bar {
+		z-index: 1;
+	}
+	nav a,
+	.language a {
+		color: inherit;
 	}
 
-	a {
-		display: inline-block;
-		color: var(--text-color);
-		font-family: var(--font-heading);
-		padding: 0;
-		font-size: inherit;
-		text-decoration: none;
+	nav a:hover,
+	.language a:hover {
+		text-decoration: underline;
+		text-underline-offset: 5px;
 	}
-
-	.underline {
+	.language {
 		position: relative;
-		display: flex;
-		align-items: center;
-		background-color: var(--text-color);
-		width: 150%;
-		height: 2px;
-		margin-inline-start: -25%;
 	}
-	.underline::after {
+	.language summary {
+		cursor: pointer;
+		gap: 0.35em;
+		font-weight: 600;
+		min-height: 44px;
+		list-style: none;
+	}
+	.language summary::-webkit-details-marker {
+		display: none;
+	}
+	.language div {
 		position: absolute;
+		top: 100%;
+		right: -0.5em;
+		padding: 0.5em 1em;
+		background: var(--highlight-color);
+		border-radius: 0.25rem;
+		z-index: 2;
+	}
+	.language a {
 		display: block;
-		content: '';
-		width: 70%;
-		height: 0.5rem;
-		background: var(--gradient);
-		margin-inline-start: 15%;
-		border-radius: var(--radius-sm);
-		animation: disappear 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94) both;
+		padding: 0.65em 0;
+	}
+	.bar {
+		justify-content: space-between;
+		gap: 14px;
+		min-height: clamp(76px, 8.2vw, 114px);
+		border-bottom: 1px solid #ffffff59;
+		font-size: clamp(12px, 1.13vw, 17px);
+		position: relative;
+	}
+	.brand {
+		display: block;
+		width: max-content;
+		font: 400 clamp(16px, 1.65vw, 24px)/1 var(--font-heading);
+		color: var(--secondary-color);
+		filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3));
+	}
+	.brand span {
+		display: block;
+		width: min-content;
+		position: relative;
+		font-size: 2em;
+		line-height: 1.1;
+	}
+	.brand span::after {
+		content: 'ᨊ';
+		position: absolute;
+		right: 0.143em;
+		top: -0.75em;
+		font-family: Ovo, BrandMark, serif;
+	}
+	nav {
+		gap: clamp(14px, 2.3vw, 44px);
+		font-weight: 600;
+	}
+	.menu {
+		display: none;
 	}
 
-	.underline.active::after {
-		animation: appear 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94) both;
-	}
-
-	@keyframes appear {
-		0% {
-			transform: translateZ(-1400px);
-			opacity: 0;
+	@media (max-width: 780px) {
+		.bar {
+			min-height: 74px;
+			gap: clamp(8px, 2.3vw, 18px);
+			flex-wrap: wrap;
 		}
-		100% {
-			transform: translateZ(0);
-			opacity: 1;
+		.bar:has(.menu:not([hidden])) {
+			flex-wrap: nowrap;
 		}
-	}
-	@keyframes disappear {
-		0% {
-			transform: translateZ(0);
-			opacity: 1;
+		.bar .brand {
+			font-size: clamp(13px, 4vw, 16px);
+			margin-right: auto;
 		}
-		100% {
-			transform: translateZ(-1400px);
-			opacity: 0;
+		.bar .pill {
+			font-size: 12px;
+			padding: 0.85em 1em;
+			min-height: 40px;
 		}
-	}
-
-	@media screen and (min-width: 1024px) {
+		.bar .menu {
+			display: grid;
+			place-items: center;
+			width: 32px;
+			min-height: 44px;
+			border: 0;
+			background: transparent;
+			color: inherit;
+			padding: 0;
+			cursor: pointer;
+		}
 		nav {
-			width: 40rem;
-			margin-inline: auto;
-			padding: 2px;
-			border-radius: var(--radius-sm);
-			background: linear-gradient(var(--accent-teal) 0%, var(--accent-gold) 100%);
+			order: 5;
+			flex-wrap: wrap;
+			width: 100%;
+			justify-content: space-between;
+			padding-bottom: 1em;
 		}
-		.background {
-			display: flex;
-			align-items: center;
-			background: var(--surface-color);
-			border-radius: var(--radius-sm);
-			padding-block: 0.5rem;
+		.bar:has(.menu:not([hidden])) nav {
+			display: none;
+			position: absolute;
+			inset: 100% 0 auto;
+			background: var(--highlight-color);
+			padding: 12px 22px;
+			gap: 0;
+			align-items: stretch;
+			font-size: 14px;
+		}
+		.bar.open:has(.menu:not([hidden])) nav {
+			display: grid;
+		}
+		nav a {
+			padding: 10px 0;
+		}
+	}
+	@media (max-width: 425px) {
+		.bar {
+			gap: 6px;
+		}
+		.bar .pill :global(svg) {
+			display: none;
+		}
+		.bar .pill {
+			padding: 0.65em 0.85em;
 		}
 	}
 </style>

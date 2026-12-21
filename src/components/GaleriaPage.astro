@@ -1,6 +1,9 @@
 ---
 import GaleriaSection from './GaleriaSection.svelte';
 
+import { getPhotos } from '$lib/data/photos';
+import { getMessages } from '$lib/messages';
+
 interface Props {
 	locale: string;
 	slidesData: any[];
@@ -8,11 +11,19 @@ interface Props {
 }
 
 const { locale, slidesData, title } = Astro.props;
+const m = getMessages(locale);
+const highlights = {
+	id: 'ucihuen',
+	heading: m.home_cabins_label,
+	subtitle: m.home_location_subtitle,
+	delay: 3500,
+	slides: getPhotos(locale)
+};
 ---
 
 <section id="galeria">
 	<h1>{title}</h1>
-	<GaleriaSection client:visible sections={slidesData} locale={locale} />
+	<GaleriaSection client:visible sections={[highlights, ...slidesData]} locale={locale} />
 </section>
 
 <style>
