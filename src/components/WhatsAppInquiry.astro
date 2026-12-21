@@ -124,7 +124,7 @@ const { m } = Astro.props;
 				if (!value) continue;
 				const label = control.labels![0].querySelector('span')!.textContent;
 				const text = control.type === 'date' ? displayDate.format(new Date(value)) : value;
-				details.push(`${label}: ${text}`);
+				details.push(`*${label}*: ${text}`);
 			}
 			if (details.length) {
 				event.formData.set('text', form.dataset.greeting + '\n\n' + details.join('\n'));
