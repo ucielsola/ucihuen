@@ -6,6 +6,7 @@ import HomeGallery from './HomeGallery.astro';
 import Arrow from './Arrow.astro';
 import Faq from './Faq.astro';
 import Weather from './WeatherIsland.svelte';
+import InstagramEmbed from './InstagramEmbed.astro';
 import SliderReviews from './SliderReviews.svelte';
 import { DIRECTIONS_URL, PARK_URL, directionsWhatsApp } from '$lib/config';
 import { photoPath } from '$lib/data/photos';
@@ -96,7 +97,11 @@ const garden = photoPath('parque');
 		>
 		<Map />
 	</div>
-	<aside><h2>{m.weather_title}</h2><Weather client:visible {locale} /></aside>
+	<aside>
+		<h2>{m.weather_title}</h2>
+		<Weather client:visible {locale} />
+		<InstagramEmbed label={m.instagram_profile} />
+	</aside>
 </section>
 
 <section id="resenas">
@@ -187,6 +192,9 @@ const garden = photoPath('parque');
 	}
 	.area p {
 		margin-bottom: 1rem;
+	}
+	.area aside {
+		min-width: 0;
 	}
 	.area .link {
 		color: var(--primary-color);

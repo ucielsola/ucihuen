@@ -468,6 +468,20 @@ test('public agent endpoints return the appropriate media types over local HTTP'
 	}
 });
 
+test('each homepage includes one Instagram profile below the weather and before reviews', async () => {
+	for (const locale of locales) {
+		const home = await htmlFor(locale === 'es' ? '/' : '/' + locale);
+		const m = JSON.parse(await read(`../messages/${locale}.json`));
+		const aside = home.match(/<aside\b[^>]*>(.*?)<\/aside>/s)?.[1];
+		assert.ok(aside?.includes('weather-reserved'));
+		assert.equal(home.match(/data-instgrm-permalink=/g)?.length, 1);
+		assert.ok(aside.indexOf('weather-reserved') < aside.indexOf('data-instgrm-permalink'));
+		assert.ok(aside.includes('href="https://www.instagram.com/ucihuen/"'));
+		assert.ok(htmlText(aside).includes(m.instagram_profile));
+		assert.ok(home.indexOf('</aside>') < home.indexOf('id="resenas"'));
+	}
+});
+
 test('localized homepages keep the original video, directions and CDN gallery', async () => {
 	for (const locale of locales) {
 		const prefix = locale === 'es' ? '' : '/' + locale;
