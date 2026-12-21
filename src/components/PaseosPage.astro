@@ -1,72 +1,181 @@
 ---
 import ExcursionCard from './ExcursionCard.astro';
-import { excursions } from '../lib/data/excursions';
+import { excursions, interests } from '../lib/data/excursions';
 
 interface Props {
 	locale: string;
 	m: Record<string, string>;
 }
 
-const { locale, m } = Astro.props;
+const { m } = Astro.props;
+const filters = ['all', ...interests];
+const count = m.excursions_count.replace('{total}', String(excursions.length));
 ---
 
 <section id="paseos">
-	<div class="limited-width">
+	<div class="guide">
 		<h1>{m.excursions_heading}</h1>
 		<p class="intro">{m.excursions_intro}</p>
-
+		<div class="filters" hidden>
+			<div class="filters__buttons" role="group" aria-label={m.excursions_filters}>
+				{
+					filters.map((filter) => (
+						<button type="button" data-filter={filter} aria-pressed={filter === 'all'}>
+							{m[`excursion_filter_${filter}`]}
+						</button>
+					))
+				}
+			</div>
+			<label>
+				{m.excursions_filters}
+				<select>
+					{
+						filters.map((filter) => (
+							<option value={filter}>{m[`excursion_filter_${filter}`]}</option>
+						))
+					}
+				</select>
+			</label>
+			<output data-template={count}>{count.replace('{count}', String(excursions.length))}</output>
+		</div>
+		<p class="note">{m.excursions_note}</p>
 		<div class="grid">
-			{excursions.map((excursion) => (
-				<ExcursionCard excursion={excursion} locale={locale} messages={m} />
-			))}
+			{excursions.map((excursion) => <ExcursionCard excursion={excursion} messages={m} />)}
 		</div>
 	</div>
 </section>
 
+<script>
+	const filters = document.querySelector<HTMLElement>('#paseos .filters')!;
+	const buttons = filters.querySelectorAll<HTMLButtonElement>('button');
+	const select = filters.querySelector('select')!;
+	const count = filters.querySelector('output')!;
+	const cards = document.querySelectorAll<HTMLElement>('#paseos [data-interests]');
+
+	function filterBy(interest: string) {
+		let visible = 0;
+		for (const card of cards) {
+			card.hidden = interest !== 'all' && !card.dataset.interests!.split(' ').includes(interest);
+			if (!card.hidden) visible++;
+		}
+		for (const button of buttons) {
+			button.setAttribute('aria-pressed', String(button.dataset.filter === interest));
+		}
+		select.value = interest;
+		count.textContent = count.dataset.template!.replace('{count}', String(visible));
+	}
+
+	for (const button of buttons) {
+		button.addEventListener('click', () => filterBy(button.dataset.filter!));
+	}
+	select.addEventListener('change', () => filterBy(select.value));
+	filterBy(select.value);
+	filters.hidden = false;
+</script>
+
 <style>
 	section {
-		padding-block: var(--space-lg);
+		padding: clamp(2rem, 4vw, 4rem) var(--gutter) 4rem;
 	}
-
-	h1 {
-		padding-block-end: 0.5rem;
-		text-align: center;
-		color: var(--base-color);
-		margin-block-end: var(--space-sm);
+	.guide {
+		max-width: 84rem;
+		margin-inline: auto;
 	}
-
 	.intro {
-		font-size: var(--text-base);
-		line-height: var(--leading-relaxed);
-		color: var(--base-color);
-		margin-block-end: var(--space-lg);
-		max-width: 70ch;
+		margin: 0.65rem 0 1.5rem;
+		max-width: 68ch;
+		font-size: 1.05rem;
+		line-height: 1.55;
 	}
-
+	.filters,
+	.filters__buttons {
+		display: flex;
+		align-items: center;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+	}
+	.filters {
+		justify-content: space-between;
+		gap: 0.75rem;
+	}
+	button,
+	select {
+		background: transparent;
+		color: var(--highlight-color);
+		border: 1px solid var(--rule);
+		font: 600 0.875rem/1.3 var(--font-body);
+		border-radius: 2rem;
+		padding: 0.7rem 1rem;
+		min-height: 44px;
+		cursor: pointer;
+	}
+	button:hover {
+		background: var(--bg-color);
+		border-color: var(--highlight-color);
+	}
+	button[aria-pressed='true'] {
+		color: var(--linen);
+		background: var(--highlight-color);
+	}
+	label {
+		display: none;
+	}
+	output {
+		font-size: 0.9rem;
+		font-weight: 600;
+	}
+	.note {
+		margin: 1rem 0 1.5rem;
+		font-size: 0.875rem;
+		color: #4e6054;
+		line-height: 1.5;
+	}
 	.grid {
 		display: grid;
-		grid-template-columns: 1fr;
-		gap: var(--space-lg);
-		padding-block-end: var(--space-xl);
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: clamp(1.25rem, 2.2vw, 2rem);
 	}
-
-	@media screen and (min-width: 1024px) {
-		section {
-			padding-block: var(--space-xl);
-		}
-
-		h1 {
-			text-align: start;
-			padding-inline-start: 2rem;
-		}
-
-		.intro {
-			font-size: var(--text-base);
-		}
-
+	@media (max-width: 1199px) {
 		.grid {
-			grid-template-columns: repeat(2, 1fr);
-			gap: var(--space-lg);
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+	@media (max-width: 760px) {
+		section {
+			padding-inline: 1rem;
+		}
+		.grid {
+			grid-template-columns: minmax(0, 1fr);
+		}
+		.filters__buttons {
+			display: none;
+		}
+		label {
+			display: grid;
+			gap: 0.4rem;
+			font-size: 0.875rem;
+			font-weight: 600;
+			flex: 1 1 12rem;
+			min-width: 0;
+		}
+		select {
+			width: 100%;
+			padding-inline: 0.75rem;
+			background-color: var(--surface-color);
+			border-radius: var(--radius-sm);
+		}
+		.filters {
+			align-items: end;
+		}
+		output {
+			line-height: 44px;
+		}
+		.intro {
+			font-size: 1rem;
+			margin-bottom: 1rem;
+		}
+		.note {
+			margin-block: 0.75rem 1rem;
 		}
 	}
 </style>

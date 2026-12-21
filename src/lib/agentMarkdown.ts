@@ -1,5 +1,5 @@
 import { bookingOptions, BOOKING_URL, MAP_URL, PARK_URL } from './config';
-import { excursions } from './data/excursions';
+import { excursionInfo, excursions } from './data/excursions';
 import { amenityIcons, getCabins } from './data/stay';
 import { sitePageUrl } from './i18n';
 import { getMessages } from './messages';
@@ -39,7 +39,7 @@ ${location} ${parkDistance} Para tarifas y disponibilidad, consultá los canales
 
 ${languages}
 - [Galería](${sitePageUrl('/galeria')}): Fotos de las cabañas y del predio.
-- [Paseos](${sitePageUrl('/paseos')}): Diez excursiones con indicaciones y enlaces a destinos.
+- [Paseos](${sitePageUrl('/paseos')}): ${excursions.length} excursiones con indicaciones y enlaces a destinos.
 - [Contacto](${sitePageUrl('/contact')}): Dirección y consultas directas.
 
 ## Reservas
@@ -60,15 +60,19 @@ ${bedrooms === null ? `\n${m.agent_bedroom_note}\n` : ''}`
 	)
 	.join('\n');
 
-const excursionSections = excursions
-	.map(
-		({ id, titleKey, descKey, mapsUrl, websiteUrl }) => `### ${id}. ${m[titleKey]}
+const excursionSections = [...excursions]
+	.sort((a, b) => a.id - b.id)
+	.map((item) => {
+		const { id, titleKey, descKey, mapsUrl, websiteUrl, town } = item;
+		const { drive, visit, booking } = excursionInfo(item, m);
+		return `### ${id}. ${m[titleKey]}
 
 ${m[descKey]}
 
+- ${town} · ${m.excursion_drive}: ${drive} · ${m.excursion_duration}: ${visit} · ${m.excursion_reservation}: ${booking}
 - [Cómo llegar](${mapsUrl})${websiteUrl ? `\n- [Información del destino](${websiteUrl})` : ''}
-`
-	)
+`;
+	})
 	.join('\n');
 
 const faq = ['pets', 'parking', 'breakfast', 'wifi']
@@ -103,7 +107,7 @@ ${parkDistance}
 
 ## Paseos y excursiones
 
-La [guía de paseos](${sitePageUrl('/paseos')}) reúne estos diez destinos. Consultá a cada destino por horarios, accesos y condiciones actuales.
+La [guía de paseos](${sitePageUrl('/paseos')}) reúne ${excursions.length} destinos. ${m.excursions_note}
 
 ${excursionSections}
 ## Tarifas, reservas y contacto

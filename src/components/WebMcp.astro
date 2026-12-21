@@ -1,7 +1,7 @@
 ---
 import { bookingOptions } from '../lib/config';
 import { getAgentTools, stayTopics } from '../lib/data/agentTools';
-import { excursions } from '../lib/data/excursions';
+import { excursionInfo, excursions } from '../lib/data/excursions';
 import { amenityIcons, getCabins } from '../lib/data/stay';
 import { sitePageUrl } from '../lib/i18n';
 import { getMessages } from '../lib/messages';
@@ -38,7 +38,14 @@ const agentSiteData = {
 	excursions: excursions.map((excursion) => ({
 		name: m[excursion.titleKey],
 		description: m[excursion.descKey],
-		categories: excursion.tagKeys.map((key) => m[key]),
+		town: excursion.town,
+		...excursionInfo(excursion, m),
+		categories: [
+			...new Set([
+				...excursion.tagKeys.map((key) => m[key]),
+				...excursion.interests.map((key) => m[`excursion_filter_${key}`])
+			])
+		],
 		directions: excursion.mapsUrl,
 		website: excursion.websiteUrl
 	}))
@@ -122,6 +129,10 @@ const agentSiteData = {
 							object({
 								name: string,
 								description: string,
+								town: string,
+								drive: string,
+								visit: string,
+								booking: string,
 								categories: list(string),
 								directions: url,
 								website: { type: ['string', 'null'], format: 'uri' }
@@ -140,7 +151,7 @@ const agentSiteData = {
 						const results = term
 							? excursions.filter((excursion) =>
 									normalize(
-										[excursion.name, excursion.description, ...excursion.categories].join(' ')
+										[excursion.name, excursion.town, excursion.description, ...excursion.categories].join(' ')
 									).includes(term)
 								)
 							: [];

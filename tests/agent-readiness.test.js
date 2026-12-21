@@ -10,6 +10,7 @@ const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
 const built = (path) => read(`../dist/client/${path}`);
 const site = 'https://ucihuen.com.ar';
 const locales = ['es', 'en', 'pt'];
+const excursionCount = 22;
 const homepage = await renderProductionHomepage();
 
 async function renderProductionHomepage() {
@@ -105,7 +106,7 @@ test('llms.txt follows the proposal and llms-full.txt has a single, ordered hier
 		if (hashes.length === 2) hasSection = true;
 		if (hashes.length === 3) assert.ok(hasSection, 'H3 follows an H2');
 	}
-	assert.equal([...full.matchAll(/^### \d+\. /gm)].length, 10);
+	assert.equal([...full.matchAll(/^### \d+\. /gm)].length, excursionCount);
 	for (const heading of [
 		'Cabañas',
 		'Ubicación y acceso',
@@ -115,6 +116,34 @@ test('llms.txt follows the proposal and llms-full.txt has a single, ordered hier
 		'Idiomas y documentación'
 	]) {
 		assert.ok(full.includes(`## ${heading}\n`));
+	}
+});
+
+test('each translated guide publishes all excursions and their planning details without JavaScript', async () => {
+	for (const locale of locales) {
+		const m = JSON.parse(await read(`../messages/${locale}.json`));
+		const html = await htmlFor(locale === 'es' ? '/paseos' : `/${locale}/paseos`);
+		const cards = [
+			...html.matchAll(/<article [^>]*data-interests="([^"]+)"[^>]*>(.*?)<\/article>/gs)
+		];
+		assert.equal(cards.length, excursionCount);
+		const filters = [...html.matchAll(/data-filter="([^"]+)"/g)].map(([, key]) => key);
+		assert.equal(filters.length, 8);
+		for (const key of filters.slice(1)) {
+			assert.ok(cards.some(([, tags]) => tags.split(' ').includes(key)));
+			assert.ok(html.replaceAll('&amp;', '&').includes(m[`excursion_filter_${key}`]));
+		}
+		for (const [, , card] of cards) {
+			const id = card.match(/id="excursion-(\d+)"/)[1];
+			assert.ok(card.includes(m[`excursion_${id}_title`]));
+			const text = htmlText(card)
+				.replaceAll('&#39;', "'")
+				.replaceAll('&amp;', '&')
+				.replaceAll('&quot;', '"');
+			assert.ok(text.includes(m[`excursion_${id}_desc`]), `${locale} excursion ${id}`);
+			assert.equal([...card.matchAll(/<dd\b/g)].length, 3);
+			assert.ok(card.includes('origin_place_id=') && card.includes('travelmode=driving'));
+		}
 	}
 });
 
@@ -253,7 +282,7 @@ test('booking facts and source-qualified cabin details appear in the published r
 	assert.match(full, /A menos de 3 kilómetros, se encuentra el Parque Nacional Lago Puelo/);
 	assert.match(full, /El sitio no publica tarifas ni un calendario propio/);
 	assert.match(full, /Airbnb enlazado corresponde a la cabaña para 4 personas/);
-	for (let i = 1; i <= 10; i++) {
+	for (let i = 1; i <= excursionCount; i++) {
 		assert.ok(full.includes(`### ${i}. ${spanish[`excursion_${i}_title`]}`));
 		assert.ok(full.includes(spanish[`excursion_${i}_desc`]));
 	}
@@ -417,6 +446,12 @@ test('built WebMCP callbacks match the localized guide and publish read-only sit
 
 		assert.deepEqual(Array.from(excursions.inputSchema.required), ['query']);
 		assert.equal(excursions.inputSchema.properties.query.maxLength, 120);
+		const factory = await excursions.execute({ query: 'Jauja' });
+		assertSchema(excursions.outputSchema, factory);
+		assert.equal(factory.results[0].name, m.excursion_11_title);
+		assert.equal(factory.results[0].booking, m.excursion_booking_tour);
+		assert.equal(factory.results[0].town, 'Lago Puelo');
+		assert.ok(factory.results[0].categories.includes(m.excursion_filter_rain));
 		const found = await excursions.execute({ query: 'RÍO AZUL' });
 		assertSchema(excursions.outputSchema, found);
 		assert.equal(found.source, site + path + '/paseos');
