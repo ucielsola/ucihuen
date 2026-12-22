@@ -40,7 +40,7 @@ const m = getMessages(locale);
 		<div class="phone">
 			<span>{m.footer_write_us}</span>
 			<span class="copy-wrapper">
-				<button class="copy-btn" data-phone={PHONE} aria-label={m.copy_phone}>
+				<button class="copy-btn" data-phone={PHONE} aria-label={PHONE + ' · ' + m.copy_phone}>
 					<span class="phone-number">{PHONE}</span>
 					<svg
 						class="icon-copy"
@@ -84,6 +84,7 @@ const m = getMessages(locale);
 			<a href={locale === 'es' ? '/about' : `/${locale}/about`}>{m.trust_about_link}</a>
 			<a href={locale === 'es' ? '/contact' : `/${locale}/contact`}>{m.trust_contact_link}</a>
 			<a href={locale === 'es' ? '/privacy' : `/${locale}/privacy`}>{m.trust_privacy_link}</a>
+			<a href={locale === 'es' ? '/glossary' : `/${locale}/glossary`}>{m.trust_glossary_title}</a>
 		</nav>
 	</div>
 </footer>

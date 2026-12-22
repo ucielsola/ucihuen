@@ -4,6 +4,9 @@ import vercel from '@astrojs/vercel';
 
 export default defineConfig({
 	output: 'static',
+	scopedStyleStrategy: 'class',
+	build: { inlineStylesheets: 'never' },
+	vite: { build: { assetsInlineLimit: 0 } },
 	adapter: vercel(),
 	integrations: [svelte()],
 	i18n: {

@@ -44,10 +44,11 @@ ${languages}
 
 ## Reservas
 
-${bookingLinks}
+- [Canales de reserva](${sitePageUrl('/contact.md')}): Enlaces oficiales de Booking.com, Airbnb y WhatsApp.
 
 ## Optional
 
+- [Mapa del sitio Markdown](${sitePageUrl('/sitemap.md')}): Índice de documentos en español, inglés y portugués.
 - [Mapa del sitio XML](${sitePageUrl('/sitemap.xml')}): Páginas canónicas en español, inglés y portugués.
 `;
 

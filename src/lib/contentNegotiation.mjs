@@ -7,7 +7,7 @@ export function markdownResponse(accept, body, status = 200) {
 
 	if (!acceptsMarkdown) return null;
 
-	return new Response(body, {
+	return new Response(typeof body === 'function' ? body() : body, {
 		status,
 		headers: {
 			'Content-Type': 'text/markdown; charset=utf-8',

@@ -14,9 +14,7 @@ const names: Record<string, string> = { es: 'Español', en: 'English', pt: 'Port
 ---
 
 <div class="bar">
-	<a class="brand" href={home} aria-label={m.nav_home + ' · Cabañas Ucihuen'}
-		>Cabañas<span>Ucihuen</span></a
-	>
+	<a class="brand" href={home}>Cabañas{' '}<span>Ucihuen</span></a>
 	<nav id="navegacion" aria-label={m.nav_menu}>
 		<a href={home + '#cabanas'}>{m.nav_cabins}</a>
 		<a href={localizeHref('/galeria', locale) + '#galeria'}>{m.nav_gallery}</a>
@@ -24,7 +22,7 @@ const names: Record<string, string> = { es: 'Español', en: 'English', pt: 'Port
 		<a href={home + '#ubicacion'}>{m.nav_location}</a>
 	</nav>
 	<details class="language">
-		<summary aria-label={m.nav_language}
+		<summary aria-label={locale.toUpperCase() + ' · ' + m.nav_language}
 			>{locale.toUpperCase()}<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"
 				><path d="m1 4 5 5 5-5" fill="none" stroke="currentColor"></path></svg
 			></summary

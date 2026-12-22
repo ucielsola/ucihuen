@@ -40,6 +40,8 @@ const garden = photoPath('parque');
 		src={sliderUrl(garden, 1280)}
 		srcset={`${sliderUrl(garden, 640)} 640w, ${sliderUrl(garden, 1280)} 1280w`}
 		sizes="100vw"
+		width="1280"
+		height="960"
 		alt={m.photo_parque}
 		loading="lazy"
 	/>
@@ -113,9 +115,20 @@ const garden = photoPath('parque');
 		unavailableText={m.home_reviews_unavailable}
 	/>
 </section>
+<section class="limited-width plan">
+	<h2>{m.home_plan_title}</h2>
+	{m.home_plan_body.split('\n\n').map((paragraph) => <p>{paragraph}</p>)}
+</section>
 <Faq {m} />
 
 <style>
+	.plan {
+		padding-block: 2rem;
+	}
+	.plan p {
+		margin-block-start: 1rem;
+		max-width: 75ch;
+	}
 	.home {
 		background: var(--linen);
 		padding: 7.6vw var(--gutter) 0;

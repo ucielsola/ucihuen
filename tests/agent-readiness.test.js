@@ -12,6 +12,7 @@ const site = 'https://ucihuen.com.ar';
 const locales = ['es', 'en', 'pt'];
 const excursionCount = 22;
 const homepage = await renderProductionHomepage();
+const webMcpSource = await built('webmcp.js');
 
 async function renderProductionHomepage() {
 	const { default: handler } =
@@ -166,6 +167,7 @@ test('Markdown links are absolute HTTPS URLs and resolve to production files and
 			if (url.origin !== site) continue;
 			const { pathname, hash } = url;
 			assert.ok(pathname === '/' || !pathname.endsWith('/'), `canonical URL for ${href}`);
+			if (pathname === '/contact.md') continue; // Dynamic mirrors are checked over HTTP below.
 			if (pathname.includes('.')) {
 				assert.ok(await built(pathname.slice(1)));
 			} else {
@@ -178,11 +180,11 @@ test('Markdown links are absolute HTTPS URLs and resolve to production files and
 });
 
 test('Markdown negotiation varies production homepage responses and leaves normal HTML available', async () => {
-	const body = await built('agent-home.md');
+	const body = homepage.markdown;
 	assert.equal(homepage.htmlStatus, 200);
 	assert.equal(homepage.markdownStatus, 200);
 	assert.equal(homepage.markdownType, 'text/markdown; charset=utf-8');
-	assert.equal(homepage.markdown, body);
+	assert.match(body, /^---\ntitle: /);
 	assert.equal(homepage.variesByAccept, true);
 	const response = markdownResponse('text/html, text/markdown;q=0.9', body);
 	assert.ok(response);
@@ -202,7 +204,9 @@ test('Markdown negotiation varies production homepage responses and leaves norma
 
 test('Vercel config preserves Astro-generated homepage and function routing', async () => {
 	const config = JSON.parse(await read('../vercel.json'));
-	assert.deepEqual(config, { trailingSlash: false, cleanUrls: true });
+	assert.equal(config.trailingSlash, false);
+	assert.equal(config.cleanUrls, true);
+	assert.ok(config.rewrites.some((rule) => rule.destination === '/:page.md'));
 	const output = JSON.parse(await read('../.vercel/output/config.json'));
 	assert.ok(output.routes.some((route) => route.handle === 'filesystem'));
 	assert.ok(output.routes.some((route) => route.src === '^/api/reviews/?$'));
@@ -219,12 +223,21 @@ test('sitemap lists all localized canonicals with reciprocal hreflang, and robot
 			([, canonical, links]) => [canonical, links]
 		)
 	);
-	assert.equal(urls.size, 21);
+	assert.equal(urls.size, 24);
 	const robots = await built('robots.txt');
 	assert.match(robots, /^User-agent: \*\nAllow: \/$/m);
 	assert.ok(robots.includes(`Sitemap: ${site}/sitemap.xml`));
 
-	for (const page of ['/', '/galeria', '/paseos', '/about', '/contact', '/privacy', '/agents']) {
+	for (const page of [
+		'/',
+		'/galeria',
+		'/paseos',
+		'/about',
+		'/contact',
+		'/privacy',
+		'/agents',
+		'/glossary'
+	]) {
 		const paths = locales.map((locale) =>
 			locale === 'es' ? page : `/${locale}${page === '/' ? '' : page}`
 		);
@@ -238,10 +251,9 @@ test('sitemap lists all localized canonicals with reciprocal hreflang, and robot
 			assert.ok(html.includes(`<html lang="${locales[index]}"`), path);
 			assert.ok(html.includes(`<link rel="canonical" href="${site}${path}"`), path);
 			assert.ok(html.includes('<link rel="describedby" href="/llms.txt"'), path);
-			assert.equal(
-				html.includes('rel="alternate" type="text/markdown" href="/agent-home.md"'),
-				path === '/'
-			);
+			assert.match(attributes, /<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/);
+			const mirror = path === '/' ? '/index.md' : path + '.md';
+			assert.ok(html.includes(`rel="alternate" type="text/markdown" href="${mirror}"`));
 			for (const variant of variants) {
 				assert.ok(attributes.includes(variant), path);
 				assert.ok(html.includes(variant), path);
@@ -264,7 +276,9 @@ test('booking facts and source-qualified cabin details appear in the published r
 		'https://wa.link/hfh2e3'
 	];
 	const phone = '+54 9 11 3158-6242';
-	for (const doc of [llms, full, homepage.markdown]) {
+	assert.ok(llms.includes(site + '/contact.md'));
+	assert.doesNotMatch(llms, /\.html\)/);
+	for (const doc of [full, homepage.markdown]) {
 		for (const url of booking) assert.ok(markdownLinks(doc).includes(url));
 		assert.ok(doc.includes(phone));
 	}
@@ -342,19 +356,18 @@ test('visitor cabin cards, gallery, FAQ and footer keep their original localized
 		assert.ok(footerNav);
 		assert.deepEqual(
 			[...footerNav.matchAll(/href="([^"]+)"/g)].map(([, href]) => href),
-			['/about', '/contact', '/privacy'].map((path) => prefix + path)
+			['/about', '/contact', '/privacy', '/glossary'].map((path) => prefix + path)
 		);
 	}
 });
 
-function webMcpScript(html) {
-	const scripts = [...html.matchAll(/<script>(.*?)<\/script>/gs)];
-	const script = scripts.find(([, source]) => source.includes('const agentSiteData ='))?.[1];
-	assert.ok(script, 'built page contains the WebMCP script');
-	return script;
+async function webMcpData(html) {
+	const source = html.match(/<script [^>]*src="\/webmcp.js"[^>]*data-source="([^"]+)"/)?.[1];
+	assert.ok(source, 'built page loads WebMCP with a locale-specific data URL');
+	return { source, data: JSON.parse(await built(source.slice(1))) };
 }
 
-async function registeredTools(script, { legacy = false, reject } = {}) {
+async function registeredTools({ source, data }, { legacy = false, reject } = {}) {
 	const tools = new Map();
 	const modelContext = {
 		async registerTool(tool) {
@@ -362,9 +375,14 @@ async function registeredTools(script, { legacy = false, reject } = {}) {
 			tools.set(tool.name, tool);
 		}
 	};
-	runInNewContext(script, {
-		document: legacy ? {} : { modelContext },
-		navigator: legacy ? { modelContext } : {}
+	const script = { currentScript: { dataset: { source } } };
+	runInNewContext(webMcpSource, {
+		document: legacy ? script : { ...script, modelContext },
+		navigator: legacy ? { modelContext } : {},
+		fetch: async (url) => {
+			assert.equal(url, source);
+			return { ok: true, json: async () => data };
+		}
 	});
 	await new Promise(setImmediate);
 	return tools;
@@ -402,7 +420,7 @@ test('built WebMCP callbacks match the localized guide and publish read-only sit
 		const path = locale === 'es' ? '' : `/${locale}`;
 		const m = JSON.parse(await read(`../messages/${locale}.json`));
 		const html = await htmlFor(path + '/agents');
-		const tools = await registeredTools(webMcpScript(html));
+		const tools = await registeredTools(await webMcpData(html));
 		const names = ['get_stay_information', 'get_booking_options', 'find_local_excursions'];
 		assert.deepEqual([...tools.keys()], names);
 		for (const tool of tools.values()) {
@@ -478,12 +496,12 @@ test('built WebMCP callbacks match the localized guide and publish read-only sit
 });
 
 test('WebMCP is optional and each registration can fail independently', async () => {
-	const script = webMcpScript(await htmlFor('/agents'));
-	assert.doesNotThrow(() => runInNewContext(script, { document: {}, navigator: {} }));
+	const data = await webMcpData(await htmlFor('/agents'));
+	assert.doesNotThrow(() => runInNewContext(webMcpSource, { document: {}, navigator: {} }));
 	assert.doesNotThrow(() =>
-		runInNewContext(script, { document: { modelContext: {} }, navigator: {} })
+		runInNewContext(webMcpSource, { document: { modelContext: {} }, navigator: {} })
 	);
-	const legacy = await registeredTools(script, { legacy: true, reject: 'get_stay_information' });
+	const legacy = await registeredTools(data, { legacy: true, reject: 'get_stay_information' });
 	assert.deepEqual([...legacy.keys()], ['get_booking_options', 'find_local_excursions']);
 });
 
@@ -491,6 +509,32 @@ test('public agent endpoints return the appropriate media types over local HTTP'
 	const server = await dev({ logLevel: 'silent', server: { host: '127.0.0.1' } });
 	try {
 		const origin = `http://127.0.0.1:${server.address.port}`;
+		for (const locale of locales) {
+			const prefix = locale === 'es' ? '' : '/' + locale;
+			for (const suffix of [
+				'',
+				'/about',
+				'/contact',
+				'/privacy',
+				'/agents',
+				'/glossary',
+				'/paseos',
+				'/galeria'
+			]) {
+				const canonical = prefix + suffix || '/';
+				const mirror = canonical === '/' ? '/index.md' : canonical + '.md';
+				const direct = await fetch(origin + mirror);
+				assert.equal(direct.status, 200, mirror);
+				assert.match(direct.headers.get('Content-Type'), /^text\/markdown/);
+				assert.equal(direct.headers.get('Link'), `<${site}${canonical}>; rel="canonical"`);
+				assert.match(await direct.text(), /\n## Sitemap\n/);
+				const html = await fetch(origin + canonical, {
+					headers: { Accept: 'text/markdown;q=0, text/html' }
+				});
+				assert.match(html.headers.get('Content-Type'), /^text\/html/);
+			}
+		}
+
 		for (const [path, expected] of Object.entries({
 			'/llms.txt': 'text/plain',
 			'/llms-full.txt': 'text/plain',

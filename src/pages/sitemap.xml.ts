@@ -1,10 +1,10 @@
 import type { APIRoute } from 'astro';
 import { locales, sitePageUrl } from '../lib/i18n';
 
-const pages = ['/', '/galeria', '/paseos', '/about', '/contact', '/privacy', '/agents'];
+import { pagePaths, sitePages } from '../lib/sitePages';
 
 export const GET: APIRoute = () => {
-	const urls = pages.flatMap((path) => {
+	const urls = pagePaths.flatMap((path) => {
 		const alternatives = [...locales, 'x-default']
 			.map((locale) => {
 				const href = sitePageUrl(path, locale === 'x-default' ? 'es' : locale);
@@ -12,12 +12,15 @@ export const GET: APIRoute = () => {
 			})
 			.join('\n');
 
-		return locales.map(
-			(locale) => `  <url>
+		return sitePages
+			.filter((page) => page.path === path)
+			.map(
+				({ locale, lastmod }) => `  <url>
     <loc>${sitePageUrl(path, locale)}</loc>
+    <lastmod>${lastmod}</lastmod>
 ${alternatives}
   </url>`
-		);
+			);
 	});
 
 	return new Response(

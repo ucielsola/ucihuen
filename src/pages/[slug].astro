@@ -7,10 +7,12 @@ import AgentResources from '../components/AgentResources.astro';
 import { getMessages, t } from '../lib/messages';
 
 export function getStaticPaths() {
-	return ['about', 'contact', 'privacy', 'agents'].map((slug) => ({ params: { slug } }));
+	return ['about', 'contact', 'privacy', 'agents', 'glossary'].map((slug) => ({
+		params: { slug }
+	}));
 }
 
-const slug = Astro.params.slug as 'about' | 'contact' | 'privacy' | 'agents';
+const slug = Astro.params.slug as 'about' | 'contact' | 'privacy' | 'agents' | 'glossary';
 const locale = 'es';
 const m = getMessages(locale);
 const title = m[`trust_${slug}_title`];
