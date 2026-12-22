@@ -17,6 +17,7 @@ interface Destination {
 	tags: string[];
 	image: string;
 	destination: string;
+	destinationPlaceId?: string;
 	websiteUrl: string | null;
 	bookingUrl?: string;
 	drive: string;
@@ -24,7 +25,7 @@ interface Destination {
 	booking: 'none' | 'check' | 'tour' | 'recommended' | 'train' | 'register' | 'pass';
 }
 
-function directions(destination: string) {
+function directions(destination: string, destinationPlaceId?: string) {
 	const params = new URLSearchParams({
 		api: '1',
 		origin: 'Cabañas Ucihuen, Lago Puelo, Chubut',
@@ -32,6 +33,7 @@ function directions(destination: string) {
 		destination,
 		travelmode: 'driving'
 	});
+	if (destinationPlaceId) params.set('destination_place_id', destinationPlaceId);
 	return `https://www.google.com/maps/dir/?${params}`;
 }
 
@@ -59,7 +61,8 @@ const destinations: Destination[] = [
 		booking: 'tour',
 		image: '/guia-paseos/jauja.png',
 		// A name search can send guests to Jauja Fidela instead of the factory on RP16.
-		destination: '-42.0301523,-71.584846',
+		destination: '-42.0056875,-71.5490625',
+		destinationPlaceId: 'ChIJzbepGQCVG5YR9OMKp-JvAyo',
 		websiteUrl: 'https://jauja.com.ar/locales/fabrica/',
 		bookingUrl: 'https://jauja.com.ar/la_fabrica/'
 	},
@@ -306,13 +309,15 @@ const destinations: Destination[] = [
 	}
 ];
 
-export const excursions = destinations.map(({ tags, destination, ...item }) => ({
-	...item,
-	titleKey: `excursion_${item.id}_title`,
-	descKey: `excursion_${item.id}_desc`,
-	tagKeys: tags.map((tag) => `excursion_tag_${tag}`),
-	mapsUrl: directions(destination)
-}));
+export const excursions = destinations.map(
+	({ tags, destination, destinationPlaceId, ...item }) => ({
+		...item,
+		titleKey: `excursion_${item.id}_title`,
+		descKey: `excursion_${item.id}_desc`,
+		tagKeys: tags.map((tag) => `excursion_tag_${tag}`),
+		mapsUrl: directions(destination, destinationPlaceId)
+	})
+);
 
 export type Excursion = (typeof excursions)[number];
 

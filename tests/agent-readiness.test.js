@@ -147,7 +147,8 @@ test('each translated guide publishes all excursions and their planning details 
 				const href = card.match(/href="(https:\/\/www\.google\.com\/maps\/dir\/[^"]+)"/)[1];
 				const route = new URL(href.replaceAll('&amp;', '&')).searchParams;
 				assert.match(route.get('origin'), /Ucihuen/);
-				assert.equal(route.get('destination'), '-42.0301523,-71.584846');
+				assert.equal(route.get('destination'), '-42.0056875,-71.5490625');
+				assert.equal(route.get('destination_place_id'), 'ChIJzbepGQCVG5YR9OMKp-JvAyo');
 			}
 		}
 	}
