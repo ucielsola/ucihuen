@@ -143,6 +143,12 @@ test('each translated guide publishes all excursions and their planning details 
 			assert.ok(text.includes(m[`excursion_${id}_desc`]), `${locale} excursion ${id}`);
 			assert.equal([...card.matchAll(/<dd\b/g)].length, 3);
 			assert.ok(card.includes('origin_place_id=') && card.includes('travelmode=driving'));
+			if (id === '11') {
+				const href = card.match(/href="(https:\/\/www\.google\.com\/maps\/dir\/[^"]+)"/)[1];
+				const route = new URL(href.replaceAll('&amp;', '&')).searchParams;
+				assert.match(route.get('origin'), /Ucihuen/);
+				assert.equal(route.get('destination'), '-42.0301523,-71.584846');
+			}
 		}
 	}
 });

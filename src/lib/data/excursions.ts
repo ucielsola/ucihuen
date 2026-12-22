@@ -58,7 +58,8 @@ const destinations: Destination[] = [
 		visit: '30–60 min',
 		booking: 'tour',
 		image: '/guia-paseos/jauja.png',
-		destination: 'Jauja Fábrica, Ruta Provincial 16 km 1.7, Lago Puelo, Chubut',
+		// A name search can send guests to Jauja Fidela instead of the factory on RP16.
+		destination: '-42.0301523,-71.584846',
 		websiteUrl: 'https://jauja.com.ar/locales/fabrica/',
 		bookingUrl: 'https://jauja.com.ar/la_fabrica/'
 	},
