@@ -103,7 +103,7 @@ ${Object.keys(amenityIcons)
 
 ${parkDistance}
 
-- [Cómo llegar a Cabañas Ucihuen](${MAP_URL}): Buscá Los Alerces 880, Villa Turística Lago Puelo, Chubut, Argentina.
+- [Cómo llegar a Cabañas Ucihuen](${MAP_URL}): Buscá Los Coihues entre Los Alerces y Las Lauras, Villa Turística Lago Puelo, Chubut, Argentina.
 - [Acceso al Parque Nacional Lago Puelo](${PARK_URL}/horarios-como-llegar): Información de Parques Nacionales sobre el acceso por la Ruta Provincial 16.
 
 ## Paseos y excursiones
