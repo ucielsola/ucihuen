@@ -510,6 +510,38 @@ test('public agent endpoints return the appropriate media types over local HTTP'
 	}
 });
 
+test('WhatsApp inquiries offer optional stay details and an independent chat link', async () => {
+	for (const locale of locales) {
+		const prefix = locale === 'es' ? '' : '/' + locale;
+		const m = JSON.parse(await read(`../messages/${locale}.json`));
+		for (const path of [prefix || '/', prefix + '/contact']) {
+			const html = await htmlFor(path);
+			assert.match(
+				html,
+				/<a [^>]*id="whatsapp-inquiry-trigger"[^>]*href="https:\/\/wa\.link\/hfh2e3"/
+			);
+			const dialog = html.match(/<dialog id="whatsapp-inquiry"[^>]*>(.*?)<\/dialog>/s)?.[1];
+			assert.ok(dialog, path);
+			const direct = dialog.match(/<a [^>]*href="(https:\/\/wa\.me\/\d+)"[^>]*>(.*?)<\/a>/s);
+			assert.ok(direct?.[2].includes(m.inquiry_skip));
+			assert.ok(dialog.includes(`action="${direct[1]}"`));
+			const form = dialog.match(/<form\b.*?<\/form>/s)?.[0];
+			assert.ok(form?.includes(m.inquiry_continue));
+			assert.doesNotMatch(form, /\brequired\b/);
+			assert.match(form, /<input type="text" id="name" autocomplete="name"/);
+			for (const field of ['name', 'checkin', 'checkout', 'guests', 'pets', 'note']) {
+				assert.ok(form.includes(`id="${field}"`));
+				assert.ok(form.includes(m['inquiry_' + field]));
+			}
+			assert.match(form, /<option\b[^>]*value=""[^>]*>/);
+			assert.deepEqual(
+				[...form.matchAll(/<option\b[^>]*>(.*?)<\/option>/g)].map(([, text]) => text),
+				[m.inquiry_unspecified, m.inquiry_yes, m.inquiry_no]
+			);
+		}
+	}
+});
+
 test('each homepage includes one Instagram profile below the weather and before reviews', async () => {
 	for (const locale of locales) {
 		const home = await htmlFor(locale === 'es' ? '/' : '/' + locale);

@@ -1,0 +1,288 @@
+---
+import { WHATSAPP_CHAT_URL } from '$lib/config';
+import Arrow from './Arrow.astro';
+
+interface Props {
+	m: Record<string, string>;
+}
+
+const { m } = Astro.props;
+---
+
+<dialog id="whatsapp-inquiry" aria-labelledby="inquiry-title" aria-describedby="inquiry-hint">
+	<div class="inquiry">
+		<div class="inquiry__header">
+			<span class="eyebrow">{m.booking_whatsapp}</span>
+			<button type="button" class="close" aria-label={m.aria_close} autofocus>
+				<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+					<path
+						d="M5 5l14 14M5 19 19 5"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="1.6"
+						stroke-linecap="round"></path>
+				</svg>
+			</button>
+		</div>
+		<h2 id="inquiry-title">{m.inquiry_title}</h2>
+		<p id="inquiry-hint">{m.inquiry_hint}</p>
+		<a class="direct" href={WHATSAPP_CHAT_URL} target="_blank" rel="noopener noreferrer">
+			{m.inquiry_skip}<Arrow />
+		</a>
+		<form
+			action={WHATSAPP_CHAT_URL}
+			method="get"
+			target="_blank"
+			rel="noopener noreferrer"
+			data-greeting={m.inquiry_greeting}
+			data-date-error={m.inquiry_date_error}
+		>
+			<label class="full-width">
+				<span>{m.inquiry_name}</span>
+				<input type="text" id="name" autocomplete="name" />
+			</label>
+			<label>
+				<span>{m.inquiry_checkin}</span>
+				<input type="date" id="checkin" />
+			</label>
+			<label>
+				<span>{m.inquiry_checkout}</span>
+				<input type="date" id="checkout" />
+			</label>
+			<label>
+				<span>{m.inquiry_guests}</span>
+				<input
+					type="number"
+					id="guests"
+					inputmode="numeric"
+					min="1"
+					step="1"
+					placeholder={m.inquiry_guests_hint}
+				/>
+			</label>
+			<label>
+				<span>{m.inquiry_pets}</span>
+				<select id="pets">
+					<option value="">{m.inquiry_unspecified}</option>
+					<option>{m.inquiry_yes}</option>
+					<option>{m.inquiry_no}</option>
+				</select>
+			</label>
+			<label class="full-width">
+				<span>{m.inquiry_note}</span>
+				<textarea id="note" rows="3" placeholder={m.inquiry_note_hint}></textarea>
+			</label>
+			<button class="pill" type="submit">{m.inquiry_continue}<Arrow /></button>
+		</form>
+	</div>
+</dialog>
+
+<script>
+	function initInquiry(dialog: HTMLDialogElement, trigger: HTMLAnchorElement) {
+		const form = dialog.querySelector('form')!;
+		const checkin = form.querySelector<HTMLInputElement>('#checkin')!;
+		const checkout = form.querySelector<HTMLInputElement>('#checkout')!;
+		const direct = dialog.querySelector<HTMLAnchorElement>('.direct')!;
+		const localDay = new Intl.DateTimeFormat('sv-SE', {
+			timeZone: 'America/Argentina/Buenos_Aires'
+		});
+		const displayDate = new Intl.DateTimeFormat(document.documentElement.lang, {
+			dateStyle: 'medium',
+			timeZone: 'UTC'
+		});
+
+		function updateDates() {
+			const today = localDay.format(new Date());
+			checkin.min = today;
+			const firstNight = new Date(checkin.value > today ? checkin.value : today);
+			firstNight.setUTCDate(firstNight.getUTCDate() + 1);
+			checkout.min = firstNight.toISOString().slice(0, 10);
+			const invalidOrder = checkin.value && checkout.value && checkout.value <= checkin.value;
+			checkout.setCustomValidity(invalidOrder ? form.dataset.dateError! : '');
+		}
+
+		trigger.setAttribute('aria-haspopup', 'dialog');
+		trigger.setAttribute('aria-controls', dialog.id);
+		trigger.addEventListener('click', (event) => {
+			if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+			event.preventDefault();
+			updateDates();
+			dialog.showModal();
+		});
+		dialog.querySelector('.close')!.addEventListener('click', () => dialog.close());
+		dialog.addEventListener('click', (event) => {
+			if (event.target === dialog) dialog.close();
+		});
+		direct.addEventListener('click', () => dialog.close());
+		checkin.addEventListener('input', updateDates);
+		checkout.addEventListener('input', updateDates);
+
+		// Only the assembled draft gets a query parameter. The direct link bypasses the form.
+		form.addEventListener('formdata', (event) => {
+			const details: string[] = [];
+			const controls = form.querySelectorAll<
+				HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
+			>('input, select, textarea');
+			for (const control of controls) {
+				const value = control.value.trim();
+				if (!value) continue;
+				const label = control.labels![0].querySelector('span')!.textContent;
+				const text = control.type === 'date' ? displayDate.format(new Date(value)) : value;
+				details.push(`*${label}*: ${text}`);
+			}
+			if (details.length) {
+				event.formData.set('text', form.dataset.greeting + '\n\n' + details.join('\n'));
+			}
+		});
+		form.addEventListener('submit', () => dialog.close());
+	}
+
+	const dialog = document.querySelector<HTMLDialogElement>('#whatsapp-inquiry');
+	const trigger = document.querySelector<HTMLAnchorElement>('#whatsapp-inquiry-trigger');
+	if (dialog && typeof dialog.showModal === 'function' && trigger) initInquiry(dialog, trigger);
+</script>
+
+<style>
+	:global(html:has(#whatsapp-inquiry[open])) {
+		overflow: hidden;
+	}
+	dialog {
+		margin: auto;
+		border: none;
+		border-radius: 1.25rem;
+		padding: 0;
+		width: min(32rem, 100% - 1.5rem);
+		max-width: none;
+		max-height: calc(100% - 1.5rem);
+		max-height: calc(100dvh - 1.5rem);
+		overscroll-behavior: contain;
+		color: var(--base-color);
+		background: var(--linen);
+		box-shadow: 0 20px 70px #0b241d40;
+		font-size: 1rem;
+	}
+	dialog::backdrop {
+		background: rgb(10 29 21 / 65%);
+		backdrop-filter: blur(4px);
+	}
+	.inquiry {
+		padding: clamp(1rem, 5vw, 2rem);
+	}
+	.inquiry__header {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		margin-block: -0.5rem 0.25rem;
+	}
+	.eyebrow {
+		color: var(--primary-color);
+	}
+	button {
+		cursor: pointer;
+		border: none;
+	}
+	.close {
+		display: grid;
+		place-items: center;
+		color: inherit;
+		background: transparent;
+		border-radius: 50%;
+		width: 44px;
+		height: 44px;
+		margin-right: -0.5rem;
+	}
+	.close:hover {
+		background: var(--surface-color-warm);
+	}
+	h2 {
+		font-size: clamp(1.9rem, 6vw, 2.4rem);
+		line-height: 1.1;
+		margin-bottom: 0.55rem;
+	}
+	p,
+	.direct,
+	label {
+		font-size: 0.9rem;
+	}
+	p {
+		color: #47584e;
+	}
+	.direct {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.45rem;
+		min-height: 44px;
+		font-weight: 600;
+		text-decoration: underline;
+		text-underline-offset: 0.22em;
+	}
+	form {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 1rem;
+		border-top: 1px solid var(--rule);
+		margin-top: 0.5rem;
+		padding-top: 1.25rem;
+	}
+	label {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		align-content: end;
+		gap: 0.35rem;
+		font-weight: 600;
+	}
+	input,
+	select,
+	textarea {
+		width: 100%;
+		min-width: 0;
+		min-height: 46px;
+		border: 1px solid #a2ada2;
+		border-radius: 0.6rem;
+		background: var(--surface-color);
+		color: inherit;
+		font: 400 1rem/1.4 var(--font-body);
+		padding: 0.65rem 0.75rem;
+	}
+	input:focus,
+	select:focus,
+	textarea:focus {
+		outline: 2px solid var(--highlight-color);
+		outline-offset: 1px;
+	}
+	input:user-invalid {
+		border-color: var(--primary-color);
+	}
+	textarea {
+		resize: vertical;
+	}
+	.full-width,
+	.pill {
+		grid-column: 1 / -1;
+	}
+	.pill {
+		width: 100%;
+		min-height: 3rem;
+		margin-top: 0.25rem;
+		background: var(--highlight-color);
+		color: var(--linen);
+	}
+	.pill:hover {
+		background: var(--highlight-color-dim);
+	}
+	@media (max-width: 440px) {
+		form {
+			gap: 0.8rem 0.6rem;
+			padding-top: 1rem;
+		}
+		input,
+		select {
+			padding-inline: 0.4rem;
+		}
+	}
+	@media (max-width: 360px) {
+		form {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+</style>

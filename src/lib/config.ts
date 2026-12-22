@@ -3,6 +3,7 @@ export const WHATSAPP_URL: string = 'https://wa.link/hfh2e3';
 export const AIRBNB_URL: string = 'https://www.airbnb.com.ar/rooms/1320462855669343724';
 export const BOOKING_URL: string = 'https://www.booking.com/hotel/ar/cabana-ucihuen.es-ar.html';
 export const PHONE: string = '+54 9 11 3158-6242';
+export const WHATSAPP_CHAT_URL = 'https://wa.me/' + PHONE.replace(/\D/g, '');
 export const PARK_URL =
 	'https://www.argentina.gob.ar/parquesnacionales/regionpatagonia/parque-nacional-lago-puelo';
 export const MAP_URL =
@@ -26,5 +27,5 @@ export const DIRECTIONS_URL =
 	});
 
 export function directionsWhatsApp(message: string) {
-	return 'https://wa.me/' + PHONE.replace(/\D/g, '') + '?text=' + encodeURIComponent(message);
+	return WHATSAPP_CHAT_URL + '?text=' + encodeURIComponent(message);
 }
