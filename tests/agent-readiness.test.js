@@ -340,7 +340,7 @@ test('visitor cabin cards, gallery, FAQ and footer keep their original localized
 		if (locale === 'en') assert.ok(homeCard.includes('Cabin for 4 guests'));
 
 		const questions = [
-			...home.matchAll(/<summary class="faq__question"[^>]*>\s*<span[^>]*>([^<]+)<\/span>/g)
+			...home.matchAll(/<summary class="faq__question\b[^"]*"[^>]*>\s*<span[^>]*>([^<]+)<\/span>/g)
 		];
 		assert.deepEqual(
 			questions.map(([, question]) => question),
@@ -352,7 +352,7 @@ test('visitor cabin cards, gallery, FAQ and footer keep their original localized
 		assert.ok(!htmlText(home).includes(m.agent_bedroom_note));
 		assert.ok(!htmlText(gallery).includes(m.agent_bedroom_note));
 
-		const footerNav = home.match(/<nav class="trust-links"[^>]*>(.*?)<\/nav>/s)?.[1];
+		const footerNav = home.match(/<nav class="trust-links\b[^"]*"[^>]*>(.*?)<\/nav>/s)?.[1];
 		assert.ok(footerNav);
 		assert.deepEqual(
 			[...footerNav.matchAll(/href="([^"]+)"/g)].map(([, href]) => href),
