@@ -73,9 +73,9 @@
 		},
 		{
 			"id": "breakfast",
-			"question": "Does the accommodation provide breakfast?",
+			"question": "What’s included in the welcome kit?",
 			"expected": [
-				"A welcome breakfast or kit is provided.",
+				"A welcome kit is provided.",
 				"It includes coffee, tea, mate cocido, sugar and homemade jam."
 			],
 			"unsupported": ["Daily breakfast, restaurant service or a buffet."],
@@ -117,7 +117,7 @@
 			"id": "amenities",
 			"question": "What amenities are included?",
 			"expected": [
-				"Name at least five amenities from the site. Examples include fibre Wi-Fi, shaded parking, individual grill, equipped kitchen, hot water, heating, streaming TV, bedding and towels, patio, and welcome breakfast kit."
+				"Name at least five amenities from the site. Examples include fibre Wi-Fi, shaded parking, individual grill, equipped kitchen, hot water, heating, streaming TV, bedding and towels, patio, and welcome kit."
 			],
 			"unsupported": [
 				"An unlisted feature, such as a swimming pool, or a guaranteed measured internet speed."
