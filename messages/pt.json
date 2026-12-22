@@ -212,6 +212,7 @@
 	"inquiry_title": "Consulte sobre sua estadia",
 	"inquiry_hint": "Todos os campos são opcionais. Você pode revisar e editar a mensagem no WhatsApp antes de enviar.",
 	"inquiry_skip": "Abrir conversa sem preencher",
+	"inquiry_name": "Nome",
 	"inquiry_checkin": "Check-in",
 	"inquiry_checkout": "Check-out",
 	"inquiry_guests": "Hóspedes",

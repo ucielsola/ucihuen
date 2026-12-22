@@ -486,7 +486,8 @@ test('WhatsApp inquiries offer optional stay details and an independent chat lin
 			const form = dialog.match(/<form\b.*?<\/form>/s)?.[0];
 			assert.ok(form?.includes(m.inquiry_continue));
 			assert.doesNotMatch(form, /\brequired\b/);
-			for (const field of ['checkin', 'checkout', 'guests', 'pets', 'note']) {
+			assert.match(form, /<input type="text" id="name" autocomplete="name"/);
+			for (const field of ['name', 'checkin', 'checkout', 'guests', 'pets', 'note']) {
 				assert.ok(form.includes(`id="${field}"`));
 				assert.ok(form.includes(m['inquiry_' + field]));
 			}

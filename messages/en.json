@@ -212,6 +212,7 @@
 	"inquiry_title": "Plan your stay",
 	"inquiry_hint": "All fields are optional. You can review and edit your message in WhatsApp before sending it.",
 	"inquiry_skip": "Open chat without filling this in",
+	"inquiry_name": "Name",
 	"inquiry_checkin": "Check-in",
 	"inquiry_checkout": "Check-out",
 	"inquiry_guests": "Guests",
