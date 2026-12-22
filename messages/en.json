@@ -230,6 +230,7 @@
 	"trust_privacy_meta": "Privacy information and third-party services",
 	"trust_privacy_body": "This website provides information about Cabañas Ucihuen and its services. It does not require registration or process bookings. You can open a WhatsApp chat directly or enter optional details to prepare a message. Your browser creates the draft and this site does not store the form data. If you continue with your details, they are included in the link that opens WhatsApp. You can edit the message before sending it.\n\nThe site uses Google Analytics and Vercel Analytics to measure usage and performance. When you open WhatsApp, Airbnb or Booking.com, your browsing and any information you share are subject to each provider’s policies and terms. To contact the hosts, use the phone number published on this site.\n\nThe homepage includes third-party resources for the map, video, and Instagram profile. When the browser loads them, it connects to the providers that host them. You can read the address, cabin details, and frequently asked questions directly on this site. To ask about information shared in a chat or booking, contact the service that received it.",
 	"footer_site_info": "Site information",
+	"footer_agent_ready": "Agent Ready: readability report",
 	"trust_about_link": "About",
 	"trust_contact_link": "Contact",
 	"trust_privacy_link": "Privacy",

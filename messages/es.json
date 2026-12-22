@@ -230,6 +230,7 @@
 	"trust_privacy_meta": "Información sobre privacidad y servicios de terceros",
 	"trust_privacy_body": "Este sitio presenta información sobre Cabañas Ucihuen y sus servicios. No requiere registro ni procesa reservas. Podés abrir el chat de WhatsApp directamente o completar datos opcionales para preparar un mensaje. El borrador se arma en tu navegador y el sitio no guarda los datos del formulario. Al continuar con los datos, se incluyen en el enlace que abre WhatsApp. Podés editar el mensaje antes de enviarlo.\n\nEl sitio utiliza Google Analytics y Vercel Analytics para medir el uso y el rendimiento. Al abrir WhatsApp, Airbnb o Booking.com, la navegación y los datos que compartas quedan sujetos a las políticas y condiciones de cada proveedor. Para consultas sobre el alojamiento, usá el número de contacto publicado.\n\nLa portada incluye recursos de terceros para el mapa, el video y el perfil de Instagram. Cuando el navegador carga esos recursos, se conecta a los proveedores que los alojan. Podés consultar la dirección, los detalles de las cabañas y las preguntas frecuentes directamente en el sitio. Para cualquier consulta sobre los datos compartidos por chat o al reservar, contactá al canal que recibió la información.",
 	"footer_site_info": "Información del sitio",
+	"footer_agent_ready": "Agent Ready: informe de legibilidad",
 	"trust_about_link": "Quiénes somos",
 	"trust_contact_link": "Contacto",
 	"trust_privacy_link": "Privacidad",
