@@ -108,12 +108,7 @@ const garden = photoPath('parque');
 
 <section id="resenas">
 	<h2>{m.home_reviews_title}</h2>
-	<SliderReviews
-		client:visible
-		{locale}
-		loadingText={m.home_reviews_loading}
-		unavailableText={m.home_reviews_unavailable}
-	/>
+	<SliderReviews client:visible {locale} />
 </section>
 <section class="limited-width plan">
 	<h2>{m.home_plan_title}</h2>

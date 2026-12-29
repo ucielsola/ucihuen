@@ -1,50 +1,51 @@
 <script lang="ts">
-	import { getMessages } from '$lib/messages';
+	import { getMessages, t } from '$lib/messages';
+	import type { Review } from '$lib/services/reviews';
 
 	let {
-		name,
-		avatarUrl,
-		rating,
-		date,
-		text,
-		link,
+		review,
 		imageLoaded,
-		locale = 'es'
+		locale,
+		onOpen
+	}: {
+		review: Review;
+		imageLoaded: boolean;
+		locale: string;
+		onOpen: () => void;
 	} = $props();
 
-	const m = getMessages(locale);
+	const m = $derived(getMessages(locale));
+	const name = $derived(review.autor_name || m.review_anonymous);
+	const rating = $derived(Number(review.review_rating));
 
 	const initials = $derived(
 		name
-			.split(' ')
+			.split(/\s+/, 2)
 			.map((n) => n[0])
 			.join('')
 			.toUpperCase()
-			.slice(0, 2)
 	);
 </script>
 
-<a href={link} class="review-card" target="_blank" rel="noopener noreferrer">
+<article class="review-card">
 	<div class="review-header">
 		<div class="avatar-wrapper">
-			{#if imageLoaded && avatarUrl}
-				<img src={avatarUrl} alt={name} class="avatar" />
+			{#if imageLoaded && review.autor_image}
+				<img src={review.autor_image} alt="" class="avatar" />
 			{:else}
-				<div class="avatar-placeholder">
+				<div class="avatar-placeholder" aria-hidden="true">
 					<span>{initials}</span>
 				</div>
 			{/if}
 
-			<div class="name-wrapper">
-				<span class="name">{name}</span>
-			</div>
+			<span class="name">{name}</span>
 		</div>
 
 		<svg
 			class="google-logo"
 			viewBox="0 0 24 24"
 			xmlns="http://www.w3.org/2000/svg"
-			aria-label="Google"
+			aria-hidden="true"
 		>
 			<path
 				d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z"
@@ -66,13 +67,14 @@
 	</div>
 
 	<div class="rating-wrapper">
-		<div class="stars" aria-label="{rating} out of 5 stars">
+		<div class="stars" role="img" aria-label={t(locale, 'review_rating', { rating })}>
 			{#each [1, 2, 3, 4, 5] as star}
 				<svg
 					class="star"
 					viewBox="0 0 20 20"
-					fill={star <= Number(rating) ? '#FBBC05' : '#E0E0E0'}
+					fill={star <= rating ? '#FBBC05' : '#E0E0E0'}
 					xmlns="http://www.w3.org/2000/svg"
+					aria-hidden="true"
 				>
 					<path
 						d="M10 1l2.39 4.84 5.34.78-3.87 3.77.91 5.33L10 13.28l-4.77 2.51.91-5.33L2.27 6.69l5.34-.78L10 1z"
@@ -80,40 +82,37 @@
 				</svg>
 			{/each}
 		</div>
-		<span class="date">{date}</span>
+		{#if review.review_date}
+			<span class="date">{review.review_date}</span>
+		{/if}
 	</div>
 
-	<p class="review-text">{text}</p>
+	<p class="review-text">{review.review_text}</p>
 
-	<div class="attribution">
-		<svg
-			class="maps-icon"
-			viewBox="0 0 24 24"
-			fill="none"
-			xmlns="http://www.w3.org/2000/svg"
-			aria-hidden="true"
+	<footer class="review-actions">
+		<button
+			type="button"
+			aria-haspopup="dialog"
+			aria-label={m.review_read_by.replace('{name}', () => name)}
+			onclick={onOpen}>{m.review_read}</button
 		>
-			<path
-				d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 0 1 0-5 2.5 2.5 0 0 1 0 5z"
-				fill="#EA4335"
-			/>
-		</svg>
-		<span>{m['review_posted_on_google']}</span>
-	</div>
-</a>
+		{#if review.review_link}
+			<a href={review.review_link} target="_blank" rel="noopener noreferrer">{m.review_source}</a>
+		{/if}
+	</footer>
+</article>
 
 <style>
 	.review-card {
 		display: flex;
 		flex-direction: column;
-		gap: 1rem;
-		height: 15rem;
-		padding: 1.25rem;
+		gap: 0.75rem;
+		height: 16.5rem;
+		padding: 1.25rem 1.25rem 0.5rem;
 		border: 1px solid rgba(0, 0, 0, 0.08);
 		border-radius: 12px;
 		background-color: var(--surface-color);
 		box-shadow: 0 4px 8px rgba(0, 0, 0, 0.08);
-		text-decoration: none;
 		color: var(--text-color);
 		transition: all 0.3s var(--easing);
 		overflow: hidden;
@@ -123,12 +122,14 @@
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
+		gap: 0.5rem;
 	}
 
 	.avatar-wrapper {
 		display: flex;
 		align-items: center;
 		gap: 0.75rem;
+		min-width: 0;
 	}
 
 	.avatar,
@@ -155,17 +156,14 @@
 		border: 2px solid rgba(0, 0, 0, 0.08);
 	}
 
-	.name-wrapper {
-		display: flex;
-		flex-direction: column;
-		gap: 0.125rem;
-	}
-
 	.name {
 		font-size: 0.875rem;
 		font-weight: var(--font-semibold);
 		line-height: 1.25;
 		color: var(--base-color);
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 
 	.google-logo {
@@ -205,29 +203,40 @@
 		-webkit-line-clamp: 4;
 		-webkit-box-orient: vertical;
 		overflow: hidden;
+		overflow-wrap: anywhere;
 		opacity: 0.85;
 	}
 
-	.attribution {
+	.review-actions {
 		display: flex;
 		align-items: center;
-		gap: 0.375rem;
+		justify-content: space-between;
+		gap: 0.25rem;
 		margin-top: auto;
-		padding-top: 0.5rem;
 		border-top: 1px solid rgba(0, 0, 0, 0.05);
 	}
 
-	.maps-icon {
-		width: 0.75rem;
-		height: 0.75rem;
-		opacity: 0.5;
+	.review-actions button,
+	.review-actions a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+		padding: 0;
+		color: var(--primary-color);
+		font-size: var(--text-xs);
+		text-underline-offset: 0.2em;
 	}
 
-	.attribution span {
-		font-size: 0.625rem;
-		letter-spacing: 0.025em;
-		color: #666;
-		opacity: 0.7;
+	.review-actions button {
+		border: 0;
+		background: none;
+		font-weight: var(--font-semibold);
+		cursor: pointer;
+	}
+
+	.review-actions button:hover,
+	.review-actions a:hover {
+		text-decoration: underline;
 	}
 
 	.review-card:hover {

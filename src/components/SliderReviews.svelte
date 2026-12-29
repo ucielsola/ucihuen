@@ -1,47 +1,61 @@
 <script lang="ts">
+	import { tick } from 'svelte';
+	import { Star, X } from 'lucide-svelte';
+	import type { Swiper as SwiperInstance } from 'swiper';
 	import { Swiper, SwiperSlide } from 'swiper/svelte';
 	import { Autoplay } from 'swiper/core';
 	import 'swiper/css';
+	import { MAP_URL } from '$lib/config';
+	import { getMessages, t } from '$lib/messages';
+	import type { Review, ReviewsResult } from '$lib/services/reviews';
 	import ReviewCard from './ReviewCardIsland.svelte';
 
-	interface Review {
-		autor_name: string;
-		autor_image: string | null;
-		review_text: string;
-		review_link: string;
-		review_rating: string;
-		review_date: string;
-	}
+	let { locale = 'es' }: { locale?: string } = $props();
+	const m = $derived(getMessages(locale));
+	const numberFormat = $derived(new Intl.NumberFormat(locale));
 
-	let {
-		locale = 'es',
-		loadingText = 'Loading reviews…',
-		unavailableText = 'Reviews are temporarily unavailable.'
-	}: { locale?: string; loadingText?: string; unavailableText?: string } = $props();
+	const topicMessageKeys: Record<string, string> = {
+		'service by the owner': 'review_topic_owner_service',
+		'equipped cabin': 'review_topic_equipped_cabin',
+		patio: 'review_topic_patio',
+		'cabin comfort': 'review_topic_cabin_comfort',
+		'4-person cabin': 'review_topic_four_person_cabin',
+		'spacious cabin': 'review_topic_spacious_cabin',
+		'clean cabin': 'review_topic_clean_cabin',
+		'proximity to the lake': 'review_topic_near_lake',
+		'friendly cat': 'review_topic_friendly_cat',
+		'proximity to the city center': 'review_topic_near_center'
+	};
 
 	const BATCH = 8;
-	let reviews = $state<Review[]>([]);
+	let result = $state<ReviewsResult>();
 	let loaded = $state(BATCH);
 	let loading = $state(true);
+	let selectedReview = $state<Review | null>(null);
+	let reviewDialog: HTMLDialogElement;
+	let swiper: SwiperInstance | undefined;
+	let resumeAutoplay = false;
+
+	const reviews = $derived(result?.reviews ?? []);
+	const summary = $derived(result?.summary);
 
 	$effect(() => {
-		let cancelled = false;
+		const controller = new AbortController();
 
-		fetch('/api/reviews')
+		fetch('/api/reviews', { signal: controller.signal })
 			.then(async (response) => {
 				if (!response.ok) throw new Error('Unable to load reviews');
-				return (await response.json()) as { reviews: Review[] };
+				return (await response.json()) as ReviewsResult;
 			})
-			.catch(() => ({ reviews: [] }))
-			.then(({ reviews: fetchedReviews }) => {
-				if (cancelled) return;
-				reviews = fetchedReviews;
-				loading = false;
+			.catch(() => undefined)
+			.then((data) => {
+				if (!controller.signal.aborted) {
+					result = data;
+					loading = false;
+				}
 			});
 
-		return () => {
-			cancelled = true;
-		};
+		return () => controller.abort();
 	});
 
 	$effect(() => {
@@ -52,17 +66,79 @@
 			return () => clearTimeout(timer);
 		}
 	});
+
+	function captureSwiper(event: CustomEvent<unknown>) {
+		[swiper] = event.detail as [SwiperInstance];
+	}
+
+	async function openReview(review: Review) {
+		if (reviewDialog.open) return;
+		selectedReview = review;
+		resumeAutoplay = swiper?.autoplay.running ?? false;
+		if (resumeAutoplay) swiper?.autoplay.stop();
+		await tick();
+		reviewDialog.showModal();
+	}
+
+	function closeReview() {
+		selectedReview = null;
+		if (resumeAutoplay) swiper?.autoplay.start();
+		resumeAutoplay = false;
+	}
 </script>
+
+{#if summary && (summary.topics.length || (summary.rating != null && summary.reviews_count != null))}
+	<div class="reviews-summary">
+		{#if summary.rating != null && summary.reviews_count != null}
+			<a class="google-rating" href={MAP_URL} target="_blank" rel="noopener noreferrer">
+				<Star size={18} fill="currentColor" aria-hidden="true" />
+				<strong
+					>{t(locale, 'review_rating', { rating: numberFormat.format(summary.rating) })}</strong
+				>
+				<span aria-hidden="true">·</span>
+				<span>
+					{t(
+						locale,
+						summary.reviews_count === 1 ? 'review_google_count_one' : 'review_google_count',
+						{
+							count: numberFormat.format(summary.reviews_count)
+						}
+					)}
+				</span>
+			</a>
+		{/if}
+		{#if summary.topics.length}
+			<div class="review-topics">
+				<h3>{m.review_topics_heading}</h3>
+				<ul>
+					{#each summary.topics as topic (topic.id)}
+						<li>
+							<strong
+								>{m[topicMessageKeys[topic.keyword.trim().toLowerCase()]] ?? topic.keyword}</strong
+							>
+							<span>
+								{t(locale, topic.mentions === 1 ? 'review_mentions_one' : 'review_mentions', {
+									count: numberFormat.format(topic.mentions)
+								})}
+							</span>
+						</li>
+					{/each}
+				</ul>
+			</div>
+		{/if}
+	</div>
+{/if}
 
 {#if reviews.length}
 	<div id="swiper-container">
 		<Swiper
+			on:swiper={captureSwiper}
 			modules={[Autoplay]}
-			autoplay={{
+			autoplay={reviews.length > 1 && {
 				disableOnInteraction: false,
 				pauseOnMouseEnter: true
 			}}
-			loop={true}
+			rewind={true}
 			speed={900}
 			centeredSlides={true}
 			slidesPerView={1.105}
@@ -86,27 +162,71 @@
 				}
 			}}
 		>
-			{#each reviews as rev, i}
+			{#each reviews as review, i (review.id)}
 				<SwiperSlide>
 					<ReviewCard
-						name={rev.autor_name}
-						avatarUrl={rev.autor_image}
-						rating={rev.review_rating}
-						date={rev.review_date}
-						text={rev.review_text}
-						link={rev.review_link}
+						{review}
 						imageLoaded={i < loaded}
 						{locale}
+						onOpen={() => openReview(review)}
 					/>
 				</SwiperSlide>
 			{/each}
 		</Swiper>
 	</div>
 {:else if loading}
-	<p class="reviews-status" aria-live="polite">{loadingText}</p>
+	<p class="reviews-status" role="status">{m.home_reviews_loading}</p>
 {:else}
-	<p class="reviews-status" role="status">{unavailableText}</p>
+	<p class="reviews-status" role="status">
+		{!result || result.reviewsUnavailable ? m.home_reviews_unavailable : m.home_reviews_empty}
+	</p>
 {/if}
+
+<dialog
+	bind:this={reviewDialog}
+	class="review-dialog"
+	aria-labelledby="review-dialog-title"
+	onclose={closeReview}
+>
+	{#if selectedReview}
+		<header class="review-dialog-header">
+			<div>
+				<h3 id="review-dialog-title">{selectedReview.autor_name || m.review_anonymous}</h3>
+				<p class="review-dialog-meta">
+					<Star size={16} fill="currentColor" aria-hidden="true" />
+					{t(locale, 'review_rating', { rating: selectedReview.review_rating })}
+					{#if selectedReview.review_date}
+						<span aria-hidden="true">·</span>
+						{selectedReview.review_date}
+					{/if}
+				</p>
+			</div>
+			<form method="dialog">
+				<button type="submit" class="review-close" aria-label={m.aria_close}>
+					<X size={22} aria-hidden="true" />
+				</button>
+			</form>
+		</header>
+		<p class="review-dialog-text">{selectedReview.review_text}</p>
+		{#if selectedReview.response}
+			<section class="review-response">
+				<h4>{m.review_property_response}</h4>
+				{#if selectedReview.response.date}
+					<p class="review-dialog-meta">{selectedReview.response.date}</p>
+				{/if}
+				<p class="review-dialog-text">{selectedReview.response.text}</p>
+			</section>
+		{/if}
+		{#if selectedReview.review_link}
+			<a
+				class="review-source"
+				href={selectedReview.review_link}
+				target="_blank"
+				rel="noopener noreferrer">{m.review_source}</a
+			>
+		{/if}
+	{/if}
+</dialog>
 
 <style>
 	.reviews-status {
@@ -114,5 +234,117 @@
 		padding: 1rem var(--padding-inline);
 		text-align: center;
 		color: var(--base-color);
+	}
+	.reviews-summary {
+		margin-bottom: 1.5rem;
+		padding-inline: var(--padding-inline);
+		text-align: center;
+	}
+	.google-rating {
+		display: inline-flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: center;
+		gap: 0.5rem;
+		min-height: 44px;
+		color: var(--base-color);
+	}
+	.google-rating:hover {
+		text-decoration: underline;
+		text-underline-offset: 0.2em;
+	}
+	.google-rating :global(svg),
+	.review-dialog-meta :global(svg) {
+		color: var(--primary-color);
+	}
+	.review-topics {
+		margin-top: 0.75rem;
+	}
+	.review-topics ul {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: 0.5rem;
+		margin-top: 0.75rem;
+		padding: 0;
+		list-style: none;
+	}
+	.review-topics li {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: 0 0.6rem;
+		padding: 0.4rem 0.85rem;
+		border: 1px solid var(--rule);
+		border-radius: var(--radius);
+		background: var(--linen);
+		font-size: var(--text-sm);
+	}
+	.review-topics li span {
+		color: var(--leaf);
+	}
+	.review-dialog {
+		width: min(40rem, calc(100% - 2rem));
+		max-height: calc(100% - 2rem);
+		margin: auto;
+		padding: clamp(1rem, 4vw, 1.75rem);
+		border: 1px solid var(--rule);
+		border-radius: var(--radius);
+		background: var(--surface-color);
+		color: var(--base-color);
+		overflow-wrap: anywhere;
+		overscroll-behavior: contain;
+	}
+	.review-dialog::backdrop {
+		background: var(--backdrop);
+	}
+	.review-dialog-header,
+	.review-dialog-meta {
+		display: flex;
+		gap: 0.5rem;
+	}
+	.review-dialog-header {
+		justify-content: space-between;
+		align-items: start;
+		margin-bottom: 1rem;
+	}
+	.review-dialog-header h3 {
+		font-size: var(--text-2xl);
+	}
+	.review-dialog-meta {
+		align-items: center;
+		font-size: var(--text-sm);
+	}
+	.review-close {
+		display: grid;
+		place-items: center;
+		width: 44px;
+		height: 44px;
+		border: 1px solid var(--rule);
+		border-radius: 50%;
+		background: var(--linen);
+		color: var(--base-color);
+		cursor: pointer;
+	}
+	.review-dialog-text {
+		white-space: pre-line;
+	}
+	.review-response {
+		margin-block-start: 1rem;
+		padding: 0.85rem 1rem;
+		border-inline-start: 2px solid var(--honey);
+		background: var(--linen);
+	}
+	.review-response h4 {
+		font-weight: var(--font-semibold);
+	}
+	.review-response .review-dialog-text {
+		margin-top: 0.4rem;
+	}
+	.review-source {
+		display: inline-block;
+		margin-block-start: 1rem;
+		text-decoration: underline;
+		text-underline-offset: 0.2em;
 	}
 </style>
