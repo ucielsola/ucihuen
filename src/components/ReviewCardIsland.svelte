@@ -1,16 +1,19 @@
 <script lang="ts">
 	import { getMessages, t } from '$lib/messages';
 	import type { Review } from '$lib/services/reviews';
+	import { highlightSegments } from '$lib/utils/reviewSearch';
 
 	let {
 		review,
 		imageLoaded,
 		locale,
+		searchQuery = '',
 		onOpen
 	}: {
 		review: Review;
 		imageLoaded: boolean;
 		locale: string;
+		searchQuery?: string;
 		onOpen: () => void;
 	} = $props();
 
@@ -20,6 +23,7 @@
 	const name = $derived(review.autor_name || m.review_anonymous);
 	const rating = $derived(Number(review.review_rating));
 	const sourceLabel = $derived(isBooking ? m.review_source_booking : m.review_source);
+	const textSegments = $derived(highlightSegments(review.review_text, searchQuery));
 
 	const initials = $derived(
 		name
@@ -103,7 +107,11 @@
 		{/if}
 	</div>
 
-	<p class="review-text">{review.review_text}</p>
+	<p class="review-text">
+		{#each textSegments as segment}{#if segment.match}<mark class="search-highlight"
+					>{segment.text}</mark
+				>{:else}{segment.text}{/if}{/each}
+	</p>
 
 	<footer class="review-actions">
 		<button
@@ -252,6 +260,13 @@
 		overflow: hidden;
 		overflow-wrap: anywhere;
 		opacity: 0.85;
+	}
+
+	.search-highlight {
+		background-color: color-mix(in srgb, var(--honey) 45%, transparent);
+		color: inherit;
+		border-radius: 3px;
+		padding-inline: 0.1em;
 	}
 
 	.review-actions {

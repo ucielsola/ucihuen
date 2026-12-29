@@ -1,10 +1,11 @@
 <script lang="ts">
 	import { tick } from 'svelte';
-	import { ChevronLeft, ChevronRight, Pause, Play, Star, X } from 'lucide-svelte';
+	import { ChevronLeft, ChevronRight, Pause, Play, Search, Star, X } from 'lucide-svelte';
 	import { MAP_URL } from '$lib/config';
 	import { bookingReviews, bookingReviewsSummary } from '$lib/data/bookingReviews';
 	import { getMessages, t } from '$lib/messages';
 	import type { Review, ReviewsResult } from '$lib/services/reviews';
+	import { highlightSegments, matchesReview } from '$lib/utils/reviewSearch';
 	import ReviewCard from './ReviewCardIsland.svelte';
 
 	let { locale = 'es' }: { locale?: string } = $props();
@@ -38,11 +39,16 @@
 	let pageVisible = $state(true);
 	let hovering = $state(false);
 	let reviewFocused = $state(false);
+	let searchQuery = $state('');
 
-	const reviews = $derived(
+	const trimmedQuery = $derived(searchQuery.trim());
+	const allReviews = $derived(
 		[...(result?.reviews ?? []), ...bookingReviews].sort(
 			(a, b) => (b.review_timestamp ?? 0) - (a.review_timestamp ?? 0)
 		)
+	);
+	const reviews = $derived(
+		trimmedQuery ? allReviews.filter((review) => matchesReview(review, trimmedQuery)) : allReviews
 	);
 	const summary = $derived(result?.summary);
 	const firstVisible = $derived(numberFormat.format(carousel.first));
@@ -108,7 +114,8 @@
 			!pageVisible ||
 			hovering ||
 			reviewFocused ||
-			selectedReview
+			selectedReview ||
+			trimmedQuery
 		)
 			return;
 
@@ -190,11 +197,14 @@
 	$effect(() => {
 		const el = track;
 		const count = reviews.length;
+		const query = trimmedQuery;
 		if (!el || !count) return;
 
 		let active = true;
 		tick().then(() => {
-			if (active) updateCarousel();
+			if (!active) return;
+			if (query) el.scrollTo({ left: 0, behavior: 'auto' });
+			updateCarousel();
 		});
 
 		const observer = new ResizeObserver(scheduleCarouselUpdate);
@@ -222,6 +232,17 @@
 
 	function closeReview() {
 		selectedReview = null;
+	}
+
+	function handleDialogClick(event: MouseEvent) {
+		if (!reviewDialog || event.target !== reviewDialog) return;
+		const rect = reviewDialog.getBoundingClientRect();
+		const clickedOutside =
+			event.clientX < rect.left ||
+			event.clientX > rect.right ||
+			event.clientY < rect.top ||
+			event.clientY > rect.bottom;
+		if (clickedOutside) reviewDialog.close();
 	}
 </script>
 
@@ -290,6 +311,36 @@
 			</ul>
 		</div>
 	{/if}
+	<div class="review-search" role="search">
+		<label class="review-search-field">
+			<span class="sr-only">{m.review_search_label}</span>
+			<Search size={18} aria-hidden="true" />
+			<input
+				type="search"
+				bind:value={searchQuery}
+				placeholder={m.review_search_placeholder}
+				autocomplete="off"
+				spellcheck="false"
+			/>
+			{#if searchQuery}
+				<button
+					type="button"
+					class="review-search-clear"
+					aria-label={m.review_search_clear}
+					onclick={() => (searchQuery = '')}
+				>
+					<X size={16} aria-hidden="true" />
+				</button>
+			{/if}
+		</label>
+		{#if trimmedQuery && reviews.length}
+			<p class="review-search-count" role="status">
+				{t(locale, reviews.length === 1 ? 'review_search_results_one' : 'review_search_results', {
+					count: numberFormat.format(reviews.length)
+				})}
+			</p>
+		{/if}
+	</div>
 </div>
 
 {#if reviews.length}
@@ -315,6 +366,7 @@
 						{review}
 						imageLoaded={i < loaded}
 						{locale}
+						searchQuery={trimmedQuery}
 						onOpen={() => openReview(review)}
 					/>
 				</div>
@@ -348,6 +400,10 @@
 			</button>
 		</div>
 	{/if}
+{:else if trimmedQuery}
+	<p class="reviews-status" role="status">
+		{t(locale, 'review_search_empty', { query: trimmedQuery })}
+	</p>
 {:else if loading}
 	<p class="reviews-status" role="status">{m.home_reviews_loading}</p>
 {:else}
@@ -361,6 +417,7 @@
 	class="review-dialog"
 	aria-labelledby="review-dialog-title"
 	onclose={closeReview}
+	onclick={handleDialogClick}
 >
 	{#if selectedReview}
 		{@const isBooking = selectedReview.source === 'booking'}
@@ -389,22 +446,38 @@
 		</header>
 		{#if isBooking && (selectedReview.review_positive || selectedReview.review_negative)}
 			{#if selectedReview.review_title}
-				<p class="review-dialog-subtitle">{selectedReview.review_title}</p>
+				<p class="review-dialog-subtitle">
+					{#each highlightSegments(selectedReview.review_title, trimmedQuery) as segment}{#if segment.match}<mark
+								class="search-highlight">{segment.text}</mark
+							>{:else}{segment.text}{/if}{/each}
+				</p>
 			{/if}
 			{#if selectedReview.review_positive}
 				<div class="review-detail-block">
 					<h4>{m.review_positive_label}</h4>
-					<p class="review-dialog-text">{selectedReview.review_positive}</p>
+					<p class="review-dialog-text">
+						{#each highlightSegments(selectedReview.review_positive, trimmedQuery) as segment}{#if segment.match}<mark
+									class="search-highlight">{segment.text}</mark
+								>{:else}{segment.text}{/if}{/each}
+					</p>
 				</div>
 			{/if}
 			{#if selectedReview.review_negative}
 				<div class="review-detail-block">
 					<h4>{m.review_negative_label}</h4>
-					<p class="review-dialog-text">{selectedReview.review_negative}</p>
+					<p class="review-dialog-text">
+						{#each highlightSegments(selectedReview.review_negative, trimmedQuery) as segment}{#if segment.match}<mark
+									class="search-highlight">{segment.text}</mark
+								>{:else}{segment.text}{/if}{/each}
+					</p>
 				</div>
 			{/if}
 		{:else}
-			<p class="review-dialog-text">{selectedReview.review_text}</p>
+			<p class="review-dialog-text">
+				{#each highlightSegments(selectedReview.review_text, trimmedQuery) as segment}{#if segment.match}<mark
+							class="search-highlight">{segment.text}</mark
+						>{:else}{segment.text}{/if}{/each}
+			</p>
 		{/if}
 		{#if selectedReview.response}
 			<section class="review-response">
@@ -412,7 +485,11 @@
 				{#if selectedReview.response.date}
 					<p class="review-dialog-meta">{selectedReview.response.date}</p>
 				{/if}
-				<p class="review-dialog-text">{selectedReview.response.text}</p>
+				<p class="review-dialog-text">
+					{#each highlightSegments(selectedReview.response.text, trimmedQuery) as segment}{#if segment.match}<mark
+								class="search-highlight">{segment.text}</mark
+							>{:else}{segment.text}{/if}{/each}
+				</p>
 			</section>
 		{/if}
 		{#if selectedReview.review_link}
@@ -500,6 +577,82 @@
 	}
 	.review-topics li span {
 		color: var(--leaf);
+	}
+	.review-search {
+		margin-top: 1.25rem;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.45rem;
+	}
+	.review-search-field {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		width: min(28rem, 100%);
+		min-height: 44px;
+		padding-inline: 0.9rem 0.45rem;
+		border: 1px solid var(--rule);
+		border-radius: 999px;
+		background: var(--surface-color);
+		color: var(--base-color);
+		transition: border-color 0.2s var(--easing);
+	}
+	.review-search-field:focus-within {
+		border-color: var(--primary-color);
+	}
+	.review-search-field :global(svg) {
+		color: var(--leaf);
+		flex-shrink: 0;
+	}
+	.review-search-field input {
+		flex: 1;
+		min-width: 0;
+		border: 0;
+		background: transparent;
+		color: inherit;
+		font: inherit;
+		font-size: var(--text-sm);
+		outline: none;
+	}
+	.review-search-field input::-webkit-search-cancel-button {
+		display: none;
+	}
+	.review-search-clear {
+		display: grid;
+		place-items: center;
+		width: 32px;
+		height: 32px;
+		border: 0;
+		border-radius: 50%;
+		background: transparent;
+		color: var(--base-color);
+		cursor: pointer;
+	}
+	.review-search-clear:hover {
+		background: var(--linen);
+	}
+	.review-search-count {
+		margin: 0;
+		font-size: var(--text-sm);
+		color: var(--leaf);
+	}
+	.sr-only {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		padding: 0;
+		margin: -1px;
+		overflow: hidden;
+		clip: rect(0, 0, 0, 0);
+		white-space: nowrap;
+		border: 0;
+	}
+	.search-highlight {
+		background-color: color-mix(in srgb, var(--honey) 45%, transparent);
+		color: inherit;
+		border-radius: 3px;
+		padding-inline: 0.1em;
 	}
 	.reviews-track {
 		--slides-per-view: 1.105;
