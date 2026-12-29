@@ -5,7 +5,7 @@ const CACHE_TTL_MS = 10 * 60 * 1000;
 const PLACE_URL =
 	'https://api.uciel.xyz/api/google-reviews/places/' + encodeURIComponent(UCIHUEN_PLACE_ID);
 
-type ReviewSource = 'google' | 'booking';
+type ReviewSource = 'google' | 'booking' | 'airbnb';
 
 interface Review {
 	id: string;

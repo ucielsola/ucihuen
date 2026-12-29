@@ -2,6 +2,7 @@
 	import { tick } from 'svelte';
 	import { ChevronLeft, ChevronRight, Pause, Play, Search, Star, X } from 'lucide-svelte';
 	import { MAP_URL } from '$lib/config';
+	import { airbnbReviews, airbnbReviewsSummary } from '$lib/data/airbnbReviews';
 	import { bookingReviews, bookingReviewsSummary } from '$lib/data/bookingReviews';
 	import { getMessages, t } from '$lib/messages';
 	import type { Review, ReviewsResult } from '$lib/services/reviews';
@@ -43,7 +44,7 @@
 
 	const trimmedQuery = $derived(searchQuery.trim());
 	const allReviews = $derived(
-		[...(result?.reviews ?? []), ...bookingReviews].sort(
+		[...(result?.reviews ?? []), ...bookingReviews, ...airbnbReviews].sort(
 			(a, b) => (b.review_timestamp ?? 0) - (a.review_timestamp ?? 0)
 		)
 	);
@@ -291,6 +292,31 @@
 				)}
 			</span>
 		</a>
+		<a
+			class="google-rating"
+			href={airbnbReviewsSummary.url}
+			target="_blank"
+			rel="noopener noreferrer"
+		>
+			<span class="airbnb-badge" aria-hidden="true">A</span>
+			<strong>
+				{t(locale, 'review_rating', {
+					rating: numberFormat.format(airbnbReviewsSummary.rating)
+				})}
+			</strong>
+			<span aria-hidden="true">·</span>
+			<span>
+				{t(
+					locale,
+					airbnbReviewsSummary.reviews_count === 1
+						? 'review_airbnb_count_one'
+						: 'review_airbnb_count',
+					{
+						count: numberFormat.format(airbnbReviewsSummary.reviews_count)
+					}
+				)}
+			</span>
+		</a>
 	</div>
 	{#if summary?.topics.length}
 		<div class="review-topics">
@@ -421,6 +447,7 @@
 >
 	{#if selectedReview}
 		{@const isBooking = selectedReview.source === 'booking'}
+		{@const isAirbnb = selectedReview.source === 'airbnb'}
 		<header class="review-dialog-header">
 			<div>
 				<h3 id="review-dialog-title">{selectedReview.autor_name || m.review_anonymous}</h3>
@@ -428,6 +455,9 @@
 					{#if isBooking}
 						<span class="booking-badge" aria-hidden="true">B.</span>
 						{t(locale, 'review_rating_out_of_ten', { rating: selectedReview.review_rating })}
+					{:else if isAirbnb}
+						<span class="airbnb-badge" aria-hidden="true">A</span>
+						{t(locale, 'review_rating', { rating: selectedReview.review_rating })}
 					{:else}
 						<Star size={16} fill="currentColor" aria-hidden="true" />
 						{t(locale, 'review_rating', { rating: selectedReview.review_rating })}
@@ -498,7 +528,11 @@
 				href={selectedReview.review_link}
 				target="_blank"
 				rel="noopener noreferrer"
-				>{isBooking ? m.review_source_booking : m.review_source}</a
+				>{isBooking
+					? m.review_source_booking
+					: isAirbnb
+						? m.review_source_airbnb
+						: m.review_source}</a
 			>
 		{/if}
 	{/if}
@@ -530,6 +564,18 @@
 		height: 1.25rem;
 		border-radius: 4px;
 		background-color: #003580;
+		color: white;
+		font-size: 0.65rem;
+		font-weight: 700;
+		line-height: 1;
+	}
+	.airbnb-badge {
+		display: inline-grid;
+		place-items: center;
+		width: 1.25rem;
+		height: 1.25rem;
+		border-radius: 50%;
+		background-color: #ff385c;
 		color: white;
 		font-size: 0.65rem;
 		font-weight: 700;

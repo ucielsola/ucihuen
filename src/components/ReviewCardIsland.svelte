@@ -20,9 +20,12 @@
 	const m = $derived(getMessages(locale));
 	const source = $derived(review.source ?? 'google');
 	const isBooking = $derived(source === 'booking');
+	const isAirbnb = $derived(source === 'airbnb');
 	const name = $derived(review.autor_name || m.review_anonymous);
 	const rating = $derived(Number(review.review_rating));
-	const sourceLabel = $derived(isBooking ? m.review_source_booking : m.review_source);
+	const sourceLabel = $derived(
+		isBooking ? m.review_source_booking : isAirbnb ? m.review_source_airbnb : m.review_source
+	);
 	const textSegments = $derived(highlightSegments(review.review_text, searchQuery));
 
 	const initials = $derived(
@@ -50,6 +53,8 @@
 
 		{#if isBooking}
 			<span class="booking-logo" aria-hidden="true">B.</span>
+		{:else if isAirbnb}
+			<span class="airbnb-logo" aria-hidden="true">A</span>
 		{:else}
 			<svg
 				class="google-logo"
@@ -214,6 +219,22 @@
 		flex-shrink: 0;
 	}
 
+	.airbnb-logo {
+		display: inline-grid;
+		place-items: center;
+		width: 1.35rem;
+		height: 1.35rem;
+		border-radius: 50%;
+		background-color: #ff385c;
+		color: white;
+		font-size: 0.7rem;
+		font-weight: 700;
+		line-height: 1;
+		opacity: 0.85;
+		transition: opacity 0.2s;
+		flex-shrink: 0;
+	}
+
 	.booking-score {
 		display: inline-flex;
 		align-items: center;
@@ -307,7 +328,8 @@
 	}
 
 	.review-card:hover .google-logo,
-	.review-card:hover .booking-logo {
+	.review-card:hover .booking-logo,
+	.review-card:hover .airbnb-logo {
 		opacity: 1;
 	}
 </style>
