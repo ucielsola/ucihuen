@@ -1,7 +1,6 @@
 ---
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
-import FabWhatsApp from '../components/FabWhatsApp.astro';
 import { localizeHref, delocalizePath } from '../lib/i18n';
 import { markdownPath } from '../lib/sitePages';
 import WebMcp from '../components/WebMcp.astro';
@@ -48,7 +47,6 @@ const currentPath = delocalizePath(Astro.url.pathname);
 			<main>
 				<slot />
 				<WebMcp locale={locale} />
-				<FabWhatsApp locale={locale} />
 			</main>
 			<Footer locale={locale} />
 			<SpeedInsights />
