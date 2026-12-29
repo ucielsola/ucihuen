@@ -10,7 +10,7 @@ const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
 const built = (path) => read(`../dist/client/${path}`);
 const site = 'https://ucihuen.com.ar';
 const locales = ['es', 'en', 'pt'];
-const excursionCount = 22;
+const excursionCount = 23;
 const homepage = await renderProductionHomepage();
 const webMcpSource = await built('webmcp.js');
 
