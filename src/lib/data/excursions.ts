@@ -152,6 +152,19 @@ const destinations: Destination[] = [
 		websiteUrl: null
 	},
 	{
+		id: 23,
+		town: 'Lago Puelo',
+		interests: ['nature', 'family'],
+		tags: ['nature', 'trails'],
+		drive: '4–5',
+		visit: '30–60 min',
+		booking: 'none',
+		image: '/paseos/paseo-botanico.webp',
+		destination: 'Paseo Botanico, Lago Puelo, Chubut',
+		destinationPlaceId: 'ChIJuSWA1W7rG5YRlGjRo69-kik',
+		websiteUrl: null
+	},
+	{
 		id: 4,
 		town: 'El Bolsón',
 		interests: ['culture', 'food', 'family'],
@@ -306,19 +319,6 @@ const destinations: Destination[] = [
 		image: '/guia-paseos/trochita.png',
 		destination: 'Estación La Trochita, El Maitén, Chubut',
 		websiteUrl: 'https://latrochita.org.ar/estacion-el-maiten/'
-	},
-	{
-		id: 23,
-		town: 'Lago Puelo',
-		interests: ['nature', 'family'],
-		tags: ['nature', 'trails'],
-		drive: '4–5',
-		visit: '30–60 min',
-		booking: 'none',
-		image: '/paseos/paseo-botanico.webp',
-		destination: 'Paseo Botanico, Lago Puelo, Chubut',
-		destinationPlaceId: 'ChIJuSWA1W7rG5YRlGjRo69-kik',
-		websiteUrl: null
 	}
 ];
 
