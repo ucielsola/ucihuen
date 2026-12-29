@@ -1,9 +1,8 @@
 <script lang="ts">
 	import { tick } from 'svelte';
-	import { Star, X } from 'lucide-svelte';
+	import { ChevronLeft, ChevronRight, Pause, Play, Star, X } from 'lucide-svelte';
 	import type { Swiper as SwiperInstance } from 'swiper';
 	import { Swiper, SwiperSlide } from 'swiper/svelte';
-	import { Autoplay } from 'swiper/core';
 	import 'swiper/css';
 	import { MAP_URL } from '$lib/config';
 	import { getMessages, t } from '$lib/messages';
@@ -33,11 +32,21 @@
 	let loading = $state(true);
 	let selectedReview = $state<Review | null>(null);
 	let reviewDialog: HTMLDialogElement;
-	let swiper: SwiperInstance | undefined;
-	let resumeAutoplay = false;
+	let swiper = $state.raw<SwiperInstance>();
+	let carousel = $state({ first: 1, last: 1, canNavigate: false });
+	let autoAdvance = $state(true);
+	let reducedMotion = $state(false);
+	let pageVisible = $state(true);
+	let hovering = $state(false);
+	let reviewFocused = $state(false);
 
 	const reviews = $derived(result?.reviews ?? []);
 	const summary = $derived(result?.summary);
+	const firstVisible = $derived(numberFormat.format(carousel.first));
+	const lastVisible = $derived(numberFormat.format(carousel.last));
+	const visibleRange = $derived(
+		carousel.first === carousel.last ? firstVisible : `${firstVisible}–${lastVisible}`
+	);
 
 	$effect(() => {
 		const controller = new AbortController();
@@ -67,23 +76,72 @@
 		}
 	});
 
+	$effect(() => {
+		const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+		const updateMotion = () => {
+			reducedMotion = motion.matches;
+			autoAdvance = !motion.matches;
+		};
+		const updateVisibility = () => {
+			pageVisible = !document.hidden;
+		};
+
+		updateMotion();
+		updateVisibility();
+		motion.addEventListener('change', updateMotion);
+		document.addEventListener('visibilitychange', updateVisibility);
+		return () => {
+			motion.removeEventListener('change', updateMotion);
+			document.removeEventListener('visibilitychange', updateVisibility);
+		};
+	});
+
+	$effect(() => {
+		const instance = swiper;
+		if (
+			!instance ||
+			!carousel.canNavigate ||
+			!autoAdvance ||
+			!pageVisible ||
+			hovering ||
+			reviewFocused ||
+			selectedReview
+		)
+			return;
+
+		const timer = setTimeout(() => instance.slideNext(), 3000);
+		return () => clearTimeout(timer);
+	});
+
 	function captureSwiper(event: CustomEvent<unknown>) {
 		[swiper] = event.detail as [SwiperInstance];
+		updateCarousel();
+	}
+
+	function updateCarousel() {
+		if (!swiper) return;
+		const first = swiper.activeIndex + 1;
+		const visible = Math.floor(Number(swiper.params.slidesPerView));
+		carousel = {
+			first,
+			last: swiper.isEnd ? swiper.slides.length : first + visible - 1,
+			canNavigate: swiper.snapGrid.length > 1
+		};
+	}
+
+	function leaveReview(event: FocusEvent & { currentTarget: HTMLDivElement }) {
+		if (!event.currentTarget.contains(event.relatedTarget as Node | null)) reviewFocused = false;
 	}
 
 	async function openReview(review: Review) {
 		if (reviewDialog.open) return;
 		selectedReview = review;
-		resumeAutoplay = swiper?.autoplay.running ?? false;
-		if (resumeAutoplay) swiper?.autoplay.stop();
 		await tick();
 		reviewDialog.showModal();
 	}
 
 	function closeReview() {
 		selectedReview = null;
-		if (resumeAutoplay) swiper?.autoplay.start();
-		resumeAutoplay = false;
 	}
 </script>
 
@@ -130,17 +188,23 @@
 {/if}
 
 {#if reviews.length}
-	<div id="swiper-container">
+	<div
+		id="swiper-container"
+		role="group"
+		aria-label={m.home_reviews_title}
+		onpointerenter={(event) => {
+			if (event.pointerType === 'mouse') hovering = true;
+		}}
+		onpointerleave={() => (hovering = false)}
+		onfocusin={() => (reviewFocused = true)}
+		onfocusout={leaveReview}
+	>
 		<Swiper
 			on:swiper={captureSwiper}
-			modules={[Autoplay]}
-			autoplay={reviews.length > 1 && {
-				disableOnInteraction: false,
-				pauseOnMouseEnter: true
-			}}
+			on:slideChange={updateCarousel}
+			on:resize={() => tick().then(updateCarousel)}
 			rewind={true}
-			speed={900}
-			centeredSlides={true}
+			speed={reducedMotion ? 0 : 900}
 			slidesPerView={1.105}
 			spaceBetween={10}
 			breakpoints={{
@@ -174,6 +238,33 @@
 			{/each}
 		</Swiper>
 	</div>
+	{#if carousel.canNavigate}
+		<div class="review-controls" role="group" aria-label={m.review_carousel_controls}>
+			<button type="button" aria-label={m.review_previous} onclick={() => swiper?.slidePrev()}>
+				<ChevronLeft size={20} aria-hidden="true" />
+			</button>
+			<span>
+				{t(locale, 'review_carousel_position', {
+					visible: visibleRange,
+					total: numberFormat.format(reviews.length)
+				})}
+			</span>
+			<button type="button" aria-label={m.review_next} onclick={() => swiper?.slideNext()}>
+				<ChevronRight size={20} aria-hidden="true" />
+			</button>
+			<button
+				type="button"
+				aria-label={autoAdvance ? m.review_pause : m.review_play}
+				onclick={() => (autoAdvance = !autoAdvance)}
+			>
+				{#if autoAdvance}
+					<Pause size={18} aria-hidden="true" />
+				{:else}
+					<Play size={18} aria-hidden="true" />
+				{/if}
+			</button>
+		</div>
+	{/if}
 {:else if loading}
 	<p class="reviews-status" role="status">{m.home_reviews_loading}</p>
 {:else}
@@ -283,6 +374,24 @@
 	.review-topics li span {
 		color: var(--leaf);
 	}
+	.review-controls {
+		display: flex;
+		justify-content: center;
+		align-items: center;
+		gap: 0.5rem;
+		margin-top: 1rem;
+		padding-inline: var(--padding-inline);
+		font-size: var(--text-sm);
+		font-variant-numeric: tabular-nums;
+	}
+	.review-controls span {
+		min-width: 6.5em;
+		text-align: center;
+	}
+	.review-controls button:hover {
+		border-color: var(--primary-color);
+		color: var(--primary-color);
+	}
 	.review-dialog {
 		width: min(40rem, calc(100% - 2rem));
 		max-height: calc(100% - 2rem);
@@ -315,7 +424,8 @@
 		align-items: center;
 		font-size: var(--text-sm);
 	}
-	.review-close {
+	.review-close,
+	.review-controls button {
 		display: grid;
 		place-items: center;
 		width: 44px;
