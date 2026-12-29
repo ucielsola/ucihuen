@@ -123,6 +123,22 @@
 		updateCarousel();
 	}
 
+	$effect(() => {
+		const instance = swiper;
+		const count = reviews.length;
+		if (!instance || !count) return;
+
+		let active = true;
+		tick().then(() => {
+			if (!active) return;
+			instance.update();
+			updateCarousel();
+		});
+		return () => {
+			active = false;
+		};
+	});
+
 	function updateCarousel() {
 		if (!swiper) return;
 		const first = swiper.activeIndex + 1;
