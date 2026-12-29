@@ -5,14 +5,21 @@ const CACHE_TTL_MS = 10 * 60 * 1000;
 const PLACE_URL =
 	'https://api.uciel.xyz/api/google-reviews/places/' + encodeURIComponent(UCIHUEN_PLACE_ID);
 
+type ReviewSource = 'google' | 'booking';
+
 interface Review {
 	id: string;
+	source?: ReviewSource;
 	autor_name: string;
 	autor_image: string | null;
 	review_text: string;
+	review_title?: string | null;
+	review_positive?: string | null;
+	review_negative?: string | null;
 	review_link: string;
 	review_rating: string;
 	review_date: string;
+	review_timestamp?: number | null;
 	response: { text: string; date: string } | null;
 }
 
@@ -86,15 +93,18 @@ function httpsUrl(value: string | null): string | null {
 function mapApiReview(review: ApiReview): Review {
 	const responseText =
 		review.metadata?.response?.original_text?.trim() || review.response_snippet?.trim();
+	const parsedDate = review.iso_date ? Date.parse(review.iso_date) : Number.NaN;
 
 	return {
 		id: review.review_id,
+		source: 'google',
 		autor_name: review.author?.trim() ?? '',
 		autor_image: httpsUrl(review.author_image),
 		review_text: review.metadata?.original_text?.trim() || review.snippet.trim(),
 		review_link: httpsUrl(review.review_url) ?? '',
 		review_rating: String(review.rating),
 		review_date: formatIsoDate(review.iso_date),
+		review_timestamp: Number.isNaN(parsedDate) ? null : parsedDate,
 		response: responseText
 			? { text: responseText, date: formatIsoDate(review.response_date) }
 			: null
@@ -156,4 +166,4 @@ export async function getReviews(): Promise<{ data: ReviewsResult; cacheable: bo
 	};
 }
 
-export type { Review, ReviewsResult };
+export type { Review, ReviewSource, ReviewsResult };

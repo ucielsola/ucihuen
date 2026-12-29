@@ -5,6 +5,7 @@
 	import { Swiper, SwiperSlide } from 'swiper/svelte';
 	import 'swiper/css';
 	import { MAP_URL } from '$lib/config';
+	import { bookingReviews, bookingReviewsSummary } from '$lib/data/bookingReviews';
 	import { getMessages, t } from '$lib/messages';
 	import type { Review, ReviewsResult } from '$lib/services/reviews';
 	import ReviewCard from './ReviewCardIsland.svelte';
@@ -40,7 +41,11 @@
 	let hovering = $state(false);
 	let reviewFocused = $state(false);
 
-	const reviews = $derived(result?.reviews ?? []);
+	const reviews = $derived(
+		[...(result?.reviews ?? []), ...bookingReviews].sort(
+			(a, b) => (b.review_timestamp ?? 0) - (a.review_timestamp ?? 0)
+		)
+	);
 	const summary = $derived(result?.summary);
 	const firstVisible = $derived(numberFormat.format(carousel.first));
 	const lastVisible = $derived(numberFormat.format(carousel.last));
@@ -145,9 +150,9 @@
 	}
 </script>
 
-{#if summary && (summary.topics.length || (summary.rating != null && summary.reviews_count != null))}
-	<div class="reviews-summary">
-		{#if summary.rating != null && summary.reviews_count != null}
+<div class="reviews-summary">
+	<div class="review-ratings">
+		{#if summary && summary.rating != null && summary.reviews_count != null}
 			<a class="google-rating" href={MAP_URL} target="_blank" rel="noopener noreferrer">
 				<Star size={18} fill="currentColor" aria-hidden="true" />
 				<strong
@@ -165,27 +170,52 @@
 				</span>
 			</a>
 		{/if}
-		{#if summary.topics.length}
-			<div class="review-topics">
-				<h3>{m.review_topics_heading}</h3>
-				<ul>
-					{#each summary.topics as topic (topic.id)}
-						<li>
-							<strong
-								>{m[topicMessageKeys[topic.keyword.trim().toLowerCase()]] ?? topic.keyword}</strong
-							>
-							<span>
-								{t(locale, topic.mentions === 1 ? 'review_mentions_one' : 'review_mentions', {
-									count: numberFormat.format(topic.mentions)
-								})}
-							</span>
-						</li>
-					{/each}
-				</ul>
-			</div>
-		{/if}
+		<a
+			class="google-rating"
+			href={bookingReviewsSummary.url}
+			target="_blank"
+			rel="noopener noreferrer"
+		>
+			<span class="booking-badge" aria-hidden="true">B.</span>
+			<strong>
+				{t(locale, 'review_rating_out_of_ten', {
+					rating: numberFormat.format(bookingReviewsSummary.rating)
+				})}
+			</strong>
+			<span aria-hidden="true">·</span>
+			<span>
+				{t(
+					locale,
+					bookingReviewsSummary.reviews_count === 1
+						? 'review_booking_count_one'
+						: 'review_booking_count',
+					{
+						count: numberFormat.format(bookingReviewsSummary.reviews_count)
+					}
+				)}
+			</span>
+		</a>
 	</div>
-{/if}
+	{#if summary?.topics.length}
+		<div class="review-topics">
+			<h3>{m.review_topics_heading}</h3>
+			<ul>
+				{#each summary.topics as topic (topic.id)}
+					<li>
+						<strong
+							>{m[topicMessageKeys[topic.keyword.trim().toLowerCase()]] ?? topic.keyword}</strong
+						>
+						<span>
+							{t(locale, topic.mentions === 1 ? 'review_mentions_one' : 'review_mentions', {
+								count: numberFormat.format(topic.mentions)
+							})}
+						</span>
+					</li>
+				{/each}
+			</ul>
+		</div>
+	{/if}
+</div>
 
 {#if reviews.length}
 	<div
@@ -280,12 +310,18 @@
 	onclose={closeReview}
 >
 	{#if selectedReview}
+		{@const isBooking = selectedReview.source === 'booking'}
 		<header class="review-dialog-header">
 			<div>
 				<h3 id="review-dialog-title">{selectedReview.autor_name || m.review_anonymous}</h3>
 				<p class="review-dialog-meta">
-					<Star size={16} fill="currentColor" aria-hidden="true" />
-					{t(locale, 'review_rating', { rating: selectedReview.review_rating })}
+					{#if isBooking}
+						<span class="booking-badge" aria-hidden="true">B.</span>
+						{t(locale, 'review_rating_out_of_ten', { rating: selectedReview.review_rating })}
+					{:else}
+						<Star size={16} fill="currentColor" aria-hidden="true" />
+						{t(locale, 'review_rating', { rating: selectedReview.review_rating })}
+					{/if}
 					{#if selectedReview.review_date}
 						<span aria-hidden="true">·</span>
 						{selectedReview.review_date}
@@ -298,7 +334,25 @@
 				</button>
 			</form>
 		</header>
-		<p class="review-dialog-text">{selectedReview.review_text}</p>
+		{#if isBooking && (selectedReview.review_positive || selectedReview.review_negative)}
+			{#if selectedReview.review_title}
+				<p class="review-dialog-subtitle">{selectedReview.review_title}</p>
+			{/if}
+			{#if selectedReview.review_positive}
+				<div class="review-detail-block">
+					<h4>{m.review_positive_label}</h4>
+					<p class="review-dialog-text">{selectedReview.review_positive}</p>
+				</div>
+			{/if}
+			{#if selectedReview.review_negative}
+				<div class="review-detail-block">
+					<h4>{m.review_negative_label}</h4>
+					<p class="review-dialog-text">{selectedReview.review_negative}</p>
+				</div>
+			{/if}
+		{:else}
+			<p class="review-dialog-text">{selectedReview.review_text}</p>
+		{/if}
 		{#if selectedReview.response}
 			<section class="review-response">
 				<h4>{m.review_property_response}</h4>
@@ -313,7 +367,8 @@
 				class="review-source"
 				href={selectedReview.review_link}
 				target="_blank"
-				rel="noopener noreferrer">{m.review_source}</a
+				rel="noopener noreferrer"
+				>{isBooking ? m.review_source_booking : m.review_source}</a
 			>
 		{/if}
 	{/if}
@@ -330,6 +385,25 @@
 		margin-bottom: 1.5rem;
 		padding-inline: var(--padding-inline);
 		text-align: center;
+	}
+	.review-ratings {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: center;
+		gap: 0.25rem 1.5rem;
+	}
+	.booking-badge {
+		display: inline-grid;
+		place-items: center;
+		width: 1.25rem;
+		height: 1.25rem;
+		border-radius: 4px;
+		background-color: #003580;
+		color: white;
+		font-size: 0.65rem;
+		font-weight: 700;
+		line-height: 1;
 	}
 	.google-rating {
 		display: inline-flex;
@@ -438,6 +512,19 @@
 	}
 	.review-dialog-text {
 		white-space: pre-line;
+	}
+	.review-dialog-subtitle {
+		margin-bottom: 0.75rem;
+		font-weight: var(--font-semibold);
+	}
+	.review-detail-block + .review-detail-block {
+		margin-top: 0.85rem;
+	}
+	.review-detail-block h4 {
+		margin-bottom: 0.25rem;
+		font-size: var(--text-sm);
+		font-weight: var(--font-semibold);
+		color: var(--leaf);
 	}
 	.review-response {
 		margin-block-start: 1rem;
