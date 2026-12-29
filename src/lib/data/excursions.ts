@@ -159,7 +159,7 @@ const destinations: Destination[] = [
 		drive: '4–5',
 		visit: '30–60 min',
 		booking: 'none',
-		image: '/paseos/paseo-botanico.webp',
+		image: '/paseos/botanico.webp',
 		destination: 'Paseo Botanico, Lago Puelo, Chubut',
 		destinationPlaceId: 'ChIJuSWA1W7rG5YRlGjRo69-kik',
 		websiteUrl: null
