@@ -147,10 +147,35 @@ const garden = photoPath('parque');
 	}
 	.location {
 		isolation: isolate;
+		overflow: clip;
 		background: var(--highlight-color);
 		position: relative;
 		color: white;
 		padding: 6.4vw var(--gutter);
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		@supports (animation-timeline: view()) {
+			.location {
+				view-timeline-name: --location-parallax;
+			}
+			.location .back {
+				top: -10%;
+				bottom: auto;
+				height: 120%;
+				will-change: transform;
+				animation: location-parallax linear both;
+				animation-timeline: --location-parallax;
+				animation-range: entry exit;
+			}
+		}
+	}
+	@keyframes location-parallax {
+		from {
+			transform: translateY(-6%);
+		}
+		to {
+			transform: translateY(6%);
+		}
 	}
 	.location::before {
 		background: linear-gradient(90deg, #102617eb, #102617a8 48%, #142a1826 83%);
