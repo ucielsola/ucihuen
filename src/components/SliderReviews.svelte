@@ -1,9 +1,6 @@
 <script lang="ts">
 	import { tick } from 'svelte';
 	import { ChevronLeft, ChevronRight, Pause, Play, Star, X } from 'lucide-svelte';
-	import type { Swiper as SwiperInstance } from 'swiper';
-	import { Swiper, SwiperSlide } from 'swiper/svelte';
-	import 'swiper/css';
 	import { MAP_URL } from '$lib/config';
 	import { bookingReviews, bookingReviewsSummary } from '$lib/data/bookingReviews';
 	import { getMessages, t } from '$lib/messages';
@@ -33,8 +30,9 @@
 	let loading = $state(true);
 	let selectedReview = $state<Review | null>(null);
 	let reviewDialog: HTMLDialogElement;
-	let swiper = $state.raw<SwiperInstance>();
+	let track = $state<HTMLDivElement>();
 	let carousel = $state({ first: 1, last: 1, canNavigate: false });
+	let scrollRaf: number | undefined;
 	let autoAdvance = $state(true);
 	let reducedMotion = $state(false);
 	let pageVisible = $state(true);
@@ -102,9 +100,9 @@
 	});
 
 	$effect(() => {
-		const instance = swiper;
+		const el = track;
 		if (
-			!instance ||
+			!el ||
 			!carousel.canNavigate ||
 			!autoAdvance ||
 			!pageVisible ||
@@ -114,41 +112,102 @@
 		)
 			return;
 
-		const timer = setTimeout(() => instance.slideNext(), 3000);
+		const timer = setTimeout(nextSlide, 3000);
 		return () => clearTimeout(timer);
 	});
 
-	function captureSwiper(event: CustomEvent<unknown>) {
-		[swiper] = event.detail as [SwiperInstance];
-		updateCarousel();
+	function getScrollStep(el: HTMLDivElement): { step: number; gap: number } {
+		const slides = el.children;
+		if (slides.length >= 2) {
+			const first = slides[0] as HTMLElement;
+			const second = slides[1] as HTMLElement;
+			const step = second.offsetLeft - first.offsetLeft;
+			const gap = Math.max(0, step - first.offsetWidth);
+			if (step > 0) return { step, gap };
+		}
+		if (slides.length === 1) {
+			const first = slides[0] as HTMLElement;
+			return { step: first.offsetWidth, gap: 0 };
+		}
+		return { step: el.clientWidth, gap: 0 };
+	}
+
+	function updateCarousel() {
+		const el = track;
+		const total = reviews.length;
+		if (!el || !total) {
+			carousel = { first: 1, last: 1, canNavigate: false };
+			return;
+		}
+		const { step, gap } = getScrollStep(el);
+		const canNavigate = el.scrollWidth > el.clientWidth + 2;
+		const atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 2;
+		const visible = step > 0 ? Math.max(1, Math.floor((el.clientWidth + gap) / step)) : 1;
+		const first = atEnd
+			? Math.max(1, total - visible + 1)
+			: step > 0
+				? Math.max(1, Math.min(total, Math.round(el.scrollLeft / step) + 1))
+				: 1;
+		const last = atEnd ? total : Math.min(total, first + visible - 1);
+		carousel = { first, last, canNavigate };
+	}
+
+	function scheduleCarouselUpdate() {
+		if (scrollRaf != null) return;
+		scrollRaf = requestAnimationFrame(() => {
+			scrollRaf = undefined;
+			updateCarousel();
+		});
+	}
+
+	function scrollBehavior(): ScrollBehavior {
+		return reducedMotion ? 'auto' : 'smooth';
+	}
+
+	function nextSlide() {
+		const el = track;
+		if (!el) return;
+		const atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 2;
+		if (atEnd) {
+			el.scrollTo({ left: 0, behavior: scrollBehavior() });
+			return;
+		}
+		const { step } = getScrollStep(el);
+		el.scrollBy({ left: step, behavior: scrollBehavior() });
+	}
+
+	function prevSlide() {
+		const el = track;
+		if (!el) return;
+		if (el.scrollLeft <= 2) {
+			el.scrollTo({ left: el.scrollWidth, behavior: scrollBehavior() });
+			return;
+		}
+		const { step } = getScrollStep(el);
+		el.scrollBy({ left: -step, behavior: scrollBehavior() });
 	}
 
 	$effect(() => {
-		const instance = swiper;
+		const el = track;
 		const count = reviews.length;
-		if (!instance || !count) return;
+		if (!el || !count) return;
 
 		let active = true;
 		tick().then(() => {
-			if (!active) return;
-			instance.update();
-			updateCarousel();
+			if (active) updateCarousel();
 		});
+
+		const observer = new ResizeObserver(scheduleCarouselUpdate);
+		observer.observe(el);
 		return () => {
 			active = false;
+			observer.disconnect();
+			if (scrollRaf != null) {
+				cancelAnimationFrame(scrollRaf);
+				scrollRaf = undefined;
+			}
 		};
 	});
-
-	function updateCarousel() {
-		if (!swiper) return;
-		const first = swiper.activeIndex + 1;
-		const visible = Math.floor(Number(swiper.params.slidesPerView));
-		carousel = {
-			first,
-			last: swiper.isEnd ? swiper.slides.length : first + visible - 1,
-			canNavigate: swiper.snapGrid.length > 1
-		};
-	}
 
 	function leaveReview(event: FocusEvent & { currentTarget: HTMLDivElement }) {
 		if (!event.currentTarget.contains(event.relatedTarget as Node | null)) reviewFocused = false;
@@ -245,48 +304,26 @@
 		onfocusin={() => (reviewFocused = true)}
 		onfocusout={leaveReview}
 	>
-		<Swiper
-			on:swiper={captureSwiper}
-			on:slideChange={updateCarousel}
-			on:resize={() => tick().then(updateCarousel)}
-			rewind={true}
-			speed={reducedMotion ? 0 : 900}
-			slidesPerView={1.105}
-			spaceBetween={10}
-			breakpoints={{
-				1024: {
-					slidesPerView: 3.2,
-					spaceBetween: 20
-				},
-				1280: {
-					slidesPerView: 3.5
-				},
-				1440: {
-					slidesPerView: 3.9
-				},
-				1600: {
-					slidesPerView: 4.3
-				},
-				1700: {
-					slidesPerView: 4.95
-				}
-			}}
+		<div
+			bind:this={track}
+			class="reviews-track"
+			onscroll={scheduleCarouselUpdate}
 		>
 			{#each reviews as review, i (review.id)}
-				<SwiperSlide>
+				<div class="review-slide">
 					<ReviewCard
 						{review}
 						imageLoaded={i < loaded}
 						{locale}
 						onOpen={() => openReview(review)}
 					/>
-				</SwiperSlide>
+				</div>
 			{/each}
-		</Swiper>
+		</div>
 	</div>
 	{#if carousel.canNavigate}
 		<div class="review-controls" role="group" aria-label={m.review_carousel_controls}>
-			<button type="button" aria-label={m.review_previous} onclick={() => swiper?.slidePrev()}>
+			<button type="button" aria-label={m.review_previous} onclick={prevSlide}>
 				<ChevronLeft size={20} aria-hidden="true" />
 			</button>
 			<span>
@@ -295,7 +332,7 @@
 					total: numberFormat.format(reviews.length)
 				})}
 			</span>
-			<button type="button" aria-label={m.review_next} onclick={() => swiper?.slideNext()}>
+			<button type="button" aria-label={m.review_next} onclick={nextSlide}>
 				<ChevronRight size={20} aria-hidden="true" />
 			</button>
 			<button
@@ -463,6 +500,54 @@
 	}
 	.review-topics li span {
 		color: var(--leaf);
+	}
+	.reviews-track {
+		--slides-per-view: 1.105;
+		--slide-gap: 10px;
+		display: grid;
+		grid-auto-flow: column;
+		grid-auto-columns: calc(
+			(100% - (var(--slides-per-view) - 1) * var(--slide-gap)) / var(--slides-per-view)
+		);
+		gap: var(--slide-gap);
+		overflow-x: auto;
+		overscroll-behavior-x: contain;
+		scroll-snap-type: x mandatory;
+		scrollbar-width: none;
+		padding-block: 4px 12px;
+	}
+	.reviews-track::-webkit-scrollbar {
+		display: none;
+	}
+	.review-slide {
+		min-width: 0;
+		scroll-snap-align: start;
+	}
+	@media (min-width: 1024px) {
+		.reviews-track {
+			--slides-per-view: 3.2;
+			--slide-gap: 20px;
+		}
+	}
+	@media (min-width: 1280px) {
+		.reviews-track {
+			--slides-per-view: 3.5;
+		}
+	}
+	@media (min-width: 1440px) {
+		.reviews-track {
+			--slides-per-view: 3.9;
+		}
+	}
+	@media (min-width: 1600px) {
+		.reviews-track {
+			--slides-per-view: 4.3;
+		}
+	}
+	@media (min-width: 1700px) {
+		.reviews-track {
+			--slides-per-view: 4.95;
+		}
 	}
 	.review-controls {
 		display: flex;
