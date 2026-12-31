@@ -136,7 +136,8 @@ const destinations: Destination[] = [
 		visit: 'half_day',
 		booking: 'check',
 		image: '/paseos/cayun.webp',
-		destination: 'Balneario Comunidad Cayún, Lago Puelo, Chubut',
+		destination: '-42.0613616,-71.6141257',
+		destinationPlaceId: 'ChIJS3CokWrrG5YR3I2IZoC6g0c',
 		websiteUrl: null
 	},
 	{
