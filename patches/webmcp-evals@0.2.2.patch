@@ -1,0 +1,23 @@
+diff --git a/dist/evaluator/browser.js b/dist/evaluator/browser.js
+index d1d3d7801b38f281583244e025dd25cd5a2335bb..15e18610f095f469bbcaa0e98e62c810053bfadf 100644
+--- a/dist/evaluator/browser.js
++++ b/dist/evaluator/browser.js
+@@ -7,14 +7,16 @@ import { explicitToolFailure } from "../simulate/toolSequence.js";
+ import { delay } from "../utils/async.js";
+ import { mapRawBrowserToolsToConfig } from "./mappers.js";
+ export const PUPPETEER_FLAGS = [
+-    "--enable-features=WebMCP",
++    "--enable-features=WebMCP,WebMCPTesting",
+     "--no-sandbox",
+     "--disable-setuid-sandbox",
+ ];
+ export async function launchBrowser(chromeChannel = "chrome-canary") {
+     return await puppeteer.launch({
+         browser: "chrome",
+-        channel: chromeChannel,
++        ...(process.env.WEBMCP_CHROME_PATH
++            ? { executablePath: process.env.WEBMCP_CHROME_PATH }
++            : { channel: chromeChannel }),
+         headless: true,
+         // Clone so Puppeteer cannot mutate the global PUPPETEER_FLAGS.
+         args: [...PUPPETEER_FLAGS],

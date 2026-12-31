@@ -39,6 +39,7 @@ const currentPath = delocalizePath(Astro.url.pathname);
 		</script>
 		<link rel="stylesheet" href="/reset.css" />
 		<link rel="stylesheet" href="/global.css" />
+		<WebMcp locale={locale} />
 		<slot name="head" />
 	</head>
 	<body>
@@ -46,7 +47,6 @@ const currentPath = delocalizePath(Astro.url.pathname);
 			<Header locale={locale} currentPath={currentPath} />
 			<main>
 				<slot />
-				<WebMcp locale={locale} />
 			</main>
 			<Footer locale={locale} />
 			<SpeedInsights />

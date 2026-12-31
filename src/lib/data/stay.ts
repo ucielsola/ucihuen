@@ -1,3 +1,5 @@
+import { lodgingAddress, MAP_URL } from '../config';
+import { sitePageUrl } from '../i18n';
 import { getMessages, t } from '../messages';
 
 const cabins = [
@@ -5,40 +7,38 @@ const cabins = [
 		id: 'cab-1',
 		capacity: 7,
 		bedrooms: 2,
-		homepageBedrooms: 2,
-		gallerySubtitleKey: 'gallery_cab1_subtitle',
 		roomKeys: ['room_living_dining', 'room_kitchen', 'room_bathroom']
 	},
 	{
 		id: 'cab-2',
 		capacity: 4,
-		bedrooms: null,
-		homepageBedrooms: 2,
-		gallerySubtitleKey: 'gallery_cab2_subtitle',
-		roomKeys: ['room_kitchen_dining', 'room_living_futons', 'room_bathroom']
+		bedrooms: 1,
+		bedsInLivingDining: 2,
+		roomKeys: ['room_kitchen_dining', 'room_living_beds', 'room_bathroom']
 	}
 ];
 
 export function getCabins(locale: string) {
 	const m = getMessages(locale);
-	return cabins.map(
-		({ id, capacity, bedrooms, homepageBedrooms, gallerySubtitleKey, roomKeys }) => {
-			const rooms = roomKeys.map((key) => m[key]);
-			return {
-				id,
-				capacity,
-				bedrooms,
-				title: t(locale, 'cabin_title', { capacity }),
-				mobileGuests: t(locale, 'cabin_mobile_guests', { capacity }),
-				floors: m[`cabin_${capacity}_floors`],
-				alt: m[`cabin_${capacity}_alt`],
-				rooms: bedrooms === null ? rooms : [m[`room_bedrooms_${bedrooms}`], ...rooms],
-				homepageRooms: [m[`room_bedrooms_${homepageBedrooms}`], ...rooms],
-				gallerySubtitle: m[gallerySubtitleKey]
-			};
-		}
-	);
+	return cabins.map(({ id, capacity, bedrooms, bedsInLivingDining, roomKeys }) => {
+		const rooms = roomKeys.map((key) => t(locale, key, { beds: bedsInLivingDining ?? 0 }));
+		rooms.unshift(m[`room_bedrooms_${bedrooms}`]);
+		return {
+			id,
+			capacity,
+			bedrooms,
+			bedsInLivingDining,
+			title: t(locale, 'cabin_title', { capacity }),
+			mobileGuests: t(locale, 'cabin_mobile_guests', { capacity }),
+			floors: m[`cabin_${capacity}_floors`],
+			alt: m[`cabin_${capacity}_alt`],
+			rooms,
+			gallerySubtitle: rooms.join(' | ')
+		};
+	});
 }
+
+export const maxCabinCapacity = Math.max(...cabins.map(({ capacity }) => capacity));
 
 export const amenityIcons = {
 	amenity_pets: 'mascota',
@@ -58,3 +58,26 @@ export const amenityIcons = {
 	amenity_extra_pillows: 'almohada',
 	amenity_first_aid: 'botiquin'
 };
+
+export function getStay(locale: string) {
+	const m = getMessages(locale);
+	const cabins = getCabins(locale);
+	const fourGuestCabin = cabins.find((cabin) => cabin.id === 'cab-2')!;
+	return {
+		name: 'Cabañas Ucihuen',
+		source: sitePageUrl('/', locale),
+		location: m.faq_location_answer,
+		address: lodgingAddress,
+		map: MAP_URL,
+		capacity: cabins.map((cabin) => cabin.title),
+		cabins,
+		bedroomNote: t(locale, 'agent_bedroom_note', {
+			capacity: fourGuestCabin.capacity,
+			bedrooms: fourGuestCabin.bedrooms,
+			beds: fourGuestCabin.bedsInLivingDining!
+		}),
+		amenities: m.home_amenities_desc,
+		amenityList: Object.keys(amenityIcons).map((key) => m[key]),
+		nearby: `${m.home_desc_2_before} ${m.home_desc_2_link}${m.home_desc_2_after}`
+	};
+}

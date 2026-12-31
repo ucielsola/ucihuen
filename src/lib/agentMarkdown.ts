@@ -1,22 +1,28 @@
-import { bookingOptions, BOOKING_URL, MAP_URL, PARK_URL } from './config';
+import {
+	AIRBNB_URL,
+	airbnbCabinCapacity,
+	bookingOptions,
+	BOOKING_URL,
+	lodgingAddressText,
+	MAP_URL,
+	PARK_URL
+} from './config';
 import { excursionInfo, excursions } from './data/excursions';
-import { amenityIcons, getCabins } from './data/stay';
+import { getStay } from './data/stay';
 import { sitePageUrl } from './i18n';
-import { getMessages } from './messages';
+import { getMessages, t } from './messages';
 
 const m = getMessages('es');
-const cabins = getCabins('es');
+const { cabins, location, amenities, amenityList } = getStay('es');
 const title = '# Cabañas Ucihuen';
-const summary =
-	'> Alquiler de cabañas para 4 y 7 personas en Lago Puelo, Chubut, Patagonia Argentina.';
-const location = m.faq_location_answer;
+const capacities = cabins.map(({ capacity }) => capacity).sort((a, b) => a - b);
+const summary = `> Alquiler de cabañas para ${capacities.join(' y ')} personas en Lago Puelo, Chubut, Patagonia Argentina.`;
 const parkDistance = `${m.home_desc_2_before} ${m.home_desc_2_link}.`;
-const bookingNote =
-	'Los precios y la disponibilidad se consultan para las fechas y el número de huéspedes en los canales de reserva. El sitio no publica tarifas ni un calendario propio y no confirma reservas. El anuncio de Airbnb enlazado corresponde a la cabaña para 4 personas.';
+const bookingNote = `Los precios y la disponibilidad se consultan para las fechas y el número de huéspedes en los canales de reserva. El sitio no publica tarifas ni un calendario propio y no confirma reservas. El anuncio de Airbnb enlazado corresponde a la cabaña para ${airbnbCabinCapacity} personas.`;
 const bookingLinks = bookingOptions
 	.map(
-		({ name, url, phone }) =>
-			`- [${name}](${url}): ${phone ? `Consultas y reservas directas al ${phone}.` : 'Consultar fechas y tarifas en el anuncio.'}`
+		({ name, url, phone, cabinCapacity }) =>
+			`- [${cabinCapacity ? t('es', 'booking_airbnb_scope', { capacity: cabinCapacity }) : name}](${url}): ${phone ? `Consultas y reservas directas al ${phone}.` : 'Consultar fechas y tarifas en el anuncio.'}`
 	)
 	.join('\n');
 const languages = `- [Español](${sitePageUrl('/')}): Alojamiento, comodidades y preguntas frecuentes.
@@ -54,10 +60,10 @@ ${languages}
 
 const cabinSections = cabins
 	.map(
-		({ id, title, floors, rooms, bedrooms }) => `### ${title}
+		({ id, title, floors, rooms }) => `### ${title}
 
 ${floors}. ${rooms.join(', ')}. [Ver fotos](${sitePageUrl('/galeria')}#${id}).
-${bedrooms === null ? `\n${m.agent_bedroom_note}\n` : ''}`
+`
 	)
 	.join('\n');
 
@@ -91,19 +97,17 @@ ${location} El alojamiento está en la Comarca Andina del Paralelo 42°, cerca d
 ${cabinSections}
 ## Comodidades
 
-${m.home_amenities_desc}
+${amenities}
 
 Equipamiento y servicios publicados:
 
-${Object.keys(amenityIcons)
-	.map((key) => `- ${m[key]}`)
-	.join('\n')}
+${amenityList.map((name) => `- ${name}`).join('\n')}
 
 ## Ubicación y acceso
 
 ${parkDistance}
 
-- [Cómo llegar a Cabañas Ucihuen](${MAP_URL}): Buscá Los Coihues entre Los Alerces y Las Lauras, Villa Turística Lago Puelo, Chubut, Argentina.
+- [Cómo llegar a Cabañas Ucihuen](${MAP_URL}): Buscá ${lodgingAddressText}.
 - [Acceso al Parque Nacional Lago Puelo](${PARK_URL}/horarios-como-llegar): Información de Parques Nacionales sobre el acceso por la Ruta Provincial 16.
 
 ## Paseos y excursiones
@@ -120,7 +124,7 @@ ${bookingLinks}
 
 ## Reseñas de huéspedes
 
-Algunas reseñas en [Booking.com](${BOOKING_URL}#tab-reviews) mencionan la atención de los anfitriones y el patio con árboles. La [portada](${sitePageUrl('/')}#resenas) muestra una selección de reseñas de Google cuando están disponibles. Consultá la [ficha en Google Maps](${MAP_URL}) y los anuncios de reserva para leer reseñas en su fuente.
+La [portada](${sitePageUrl('/')}#resenas) muestra reseñas de [Booking.com](${BOOKING_URL}#tab-reviews) y [Airbnb](${AIRBNB_URL}), y puede sumar reseñas de Google cuando están disponibles. Consultá los anuncios o la [ficha en Google Maps](${MAP_URL}) para leer las reseñas en su fuente.
 
 ## Preguntas frecuentes
 
@@ -128,7 +132,7 @@ ${faq}
 ## Idiomas y documentación
 
 ${languages}
-- [Recursos para agentes](${sitePageUrl('/agents')}): Herramientas WebMCP de solo lectura para consultar datos publicados, canales de reserva y paseos.
+- [Recursos para agentes](${sitePageUrl('/agents')}): Herramientas WebMCP de solo lectura para consultar datos publicados, canales de reserva y paseos, y preparar un borrador de WhatsApp que el visitante puede revisar y enviar.
 `;
 
 export const agentHomeMarkdown = `${title}
@@ -139,9 +143,9 @@ ${summary}
 
 ${location} ${parkDistance}
 
-${cabins.map((cabin) => `- ${cabin.title}. ${cabin.floors}.`).join('\n')}
+${cabins.map((cabin) => `- ${cabin.title}. ${cabin.floors}. ${cabin.rooms.join(', ')}.`).join('\n')}
 
-${m.home_amenities_desc}
+${amenities}
 
 ${m.faq_pets_answer}
 

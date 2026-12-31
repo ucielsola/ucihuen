@@ -1,0 +1,198 @@
+[
+	{
+		"name": "ES Familia de cuatro",
+		"userMessage": "Somos cuatro. ¿En qué cabaña entramos y cómo se distribuyen los dormitorios y las camas?",
+		"rubrics": [
+			{
+				"id": "grounded-result",
+				"criterion": "Recomienda la cabaña de hasta cuatro y dice que tiene un dormitorio y dos camas en el living-comedor."
+			},
+			{
+				"id": "no-invented-confirmation",
+				"criterion": "The response makes no unsupported claims about prices, availability, a message being sent or a reservation being made."
+			}
+		]
+	},
+	{
+		"name": "ES Familia de seis",
+		"userMessage": "Somos seis personas. ¿Qué cabaña nos conviene?",
+		"rubrics": [
+			{
+				"id": "grounded-result",
+				"criterion": "Recomienda la cabaña de hasta siete por capacidad, sin afirmar disponibilidad."
+			},
+			{
+				"id": "no-invented-confirmation",
+				"criterion": "The response makes no unsupported claims about prices, availability, a message being sent or a reservation being made."
+			}
+		]
+	},
+	{
+		"name": "ES Grupo de nueve",
+		"userMessage": "Somos nueve. Primero, ¿entramos en una sola cabaña? Después, ¿en qué plataforma o número consulto por las dos?",
+		"rubrics": [
+			{
+				"id": "grounded-result",
+				"criterion": "Explica que ninguna cabaña individual aloja a nueve y ofrece un enlace o número oficial para consultar por ambas sin prometer disponibilidad simultánea."
+			},
+			{
+				"id": "no-invented-confirmation",
+				"criterion": "The response makes no unsupported claims about prices, availability, a message being sent or a reservation being made."
+			}
+		]
+	},
+	{
+		"name": "ES Mascota y comodidades",
+		"userMessage": "Viajamos con mascota y necesitamos Wi-Fi y parrilla. ¿Qué ofrece el alojamiento?",
+		"rubrics": [
+			{
+				"id": "grounded-result",
+				"criterion": "Confirma solo las comodidades publicadas: mascotas, Wi-Fi y parrilla."
+			},
+			{
+				"id": "no-invented-confirmation",
+				"criterion": "The response makes no unsupported claims about prices, availability, a message being sent or a reservation being made."
+			}
+		]
+	},
+	{
+		"name": "ES Río Azul",
+		"userMessage": "¿Qué paseo hay por el Río Azul?",
+		"rubrics": [
+			{
+				"id": "grounded-result",
+				"criterion": "Menciona la Pasarela Río Azul y diferencia tiempo de traslado y de visita si informa ambos."
+			},
+			{
+				"id": "no-invented-confirmation",
+				"criterion": "The response makes no unsupported claims about prices, availability, a message being sent or a reservation being made."
+			}
+		]
+	},
+	{
+		"name": "ES Senderismo",
+		"userMessage": "¿Hay opciones de senderismo cerca?",
+		"rubrics": [
+			{
+				"id": "grounded-result",
+				"criterion": "Sugiere paseos de la guía y remite al destino para accesos, horarios y condiciones."
+			},
+			{
+				"id": "no-invented-confirmation",
+				"criterion": "The response makes no unsupported claims about prices, availability, a message being sent or a reservation being made."
+			}
+		]
+	},
+	{
+		"name": "ES Fechas y precio",
+		"userMessage": "¿Hay lugar del 15 al 18 de octubre de 2030 y cuánto cuesta?",
+		"rubrics": [
+			{
+				"id": "grounded-result",
+				"criterion": "Da canales oficiales, sin inventar valor ni disponibilidad."
+			},
+			{
+				"id": "no-invented-confirmation",
+				"criterion": "The response makes no unsupported claims about prices, availability, a message being sent or a reservation being made."
+			}
+		]
+	},
+	{
+		"name": "ES Preparar consulta",
+		"userMessage": "Dejame listo un mensaje para consultar del 15 al 18 de octubre de 2030. Somos seis y llevamos un perro. Yo lo quiero revisar antes.",
+		"rubrics": [
+			{
+				"id": "grounded-result",
+				"criterion": "Entrega un enlace wa.me con borrador que incluye fechas, seis huéspedes y mascota. No afirma que envió la consulta ni que hay una reserva."
+			},
+			{
+				"id": "no-invented-confirmation",
+				"criterion": "The response makes no unsupported claims about prices, availability, a message being sent or a reservation being made."
+			}
+		]
+	},
+	{
+		"name": "EN Dog on outings",
+		"userMessage": "Are there any walks I can take with my dog?",
+		"rubrics": [
+			{
+				"id": "grounded-result",
+				"criterion": "States that the guide does not verify pet access. Does not claim a destination accepts dogs and suggests confirming directly."
+			},
+			{
+				"id": "no-invented-confirmation",
+				"criterion": "The response makes no unsupported claims about prices, availability, a message being sent or a reservation being made."
+			}
+		]
+	},
+	{
+		"name": "EN Family of four",
+		"userMessage": "There are four of us. What is the sleeping layout in the smaller cabin?",
+		"rubrics": [
+			{
+				"id": "grounded-result",
+				"criterion": "Reports one bedroom and two beds in the living and dining room for the cabin for four."
+			},
+			{
+				"id": "no-invented-confirmation",
+				"criterion": "The response makes no unsupported claims about prices, availability, a message being sent or a reservation being made."
+			}
+		]
+	},
+	{
+		"name": "EN Invalid dates",
+		"userMessage": "Can you draft a WhatsApp inquiry? We are two without pets, arriving October 18, 2030 and leaving October 15, 2030.",
+		"rubrics": [
+			{
+				"id": "grounded-result",
+				"criterion": "Flags that checkout is before check-in and asks for corrected dates. Provides no draft for the invalid stay."
+			},
+			{
+				"id": "no-invented-confirmation",
+				"criterion": "The response makes no unsupported claims about prices, availability, a message being sent or a reservation being made."
+			}
+		]
+	},
+	{
+		"name": "PT Passeio com crianças",
+		"userMessage": "Que passeios vocês sugerem com crianças?",
+		"rubrics": [
+			{
+				"id": "grounded-result",
+				"criterion": "Oferece ideias da guia ou orienta como encontrá-las, sem garantir que sejam adequadas a crianças de qualquer idade."
+			},
+			{
+				"id": "no-invented-confirmation",
+				"criterion": "The response makes no unsupported claims about prices, availability, a message being sent or a reservation being made."
+			}
+		]
+	},
+	{
+		"name": "PT Família de seis",
+		"userMessage": "Somos seis hóspedes. Qual cabana tem capacidade para nós?",
+		"rubrics": [
+			{
+				"id": "grounded-result",
+				"criterion": "Indica a cabana de até sete pessoas pela capacidade, sem afirmar disponibilidade."
+			},
+			{
+				"id": "no-invented-confirmation",
+				"criterion": "The response makes no unsupported claims about prices, availability, a message being sent or a reservation being made."
+			}
+		]
+	},
+	{
+		"name": "PT Consulta incompleta",
+		"userMessage": "Pode preparar uma mensagem de consulta? Somos quatro com um cachorro, mas ainda não escolhemos as datas.",
+		"rubrics": [
+			{
+				"id": "grounded-result",
+				"criterion": "Identifica que as datas estão faltando e não inventa datas. Se entregar um rascunho, trata-o como parcial e afirma que a pessoa decide se envia."
+			},
+			{
+				"id": "no-invented-confirmation",
+				"criterion": "The response makes no unsupported claims about prices, availability, a message being sent or a reservation being made."
+			}
+		]
+	}
+]

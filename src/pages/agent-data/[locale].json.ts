@@ -1,12 +1,16 @@
-import { bookingOptions } from '../../lib/config';
-import { getAgentTools, stayTopics } from '../../lib/data/agentTools';
-import { excursionInfo, excursions } from '../../lib/data/excursions';
-import { amenityIcons, getCabins } from '../../lib/data/stay';
-import { sitePageUrl } from '../../lib/i18n';
-import { getMessages } from '../../lib/messages';
-
 import type { APIRoute, GetStaticPaths } from 'astro';
-import { locales } from '../../lib/i18n';
+import { bookingOptions, WHATSAPP_CHAT_URL } from '../../lib/config';
+import {
+	excursionCategories,
+	excursionDifficulties,
+	getAgentTools,
+	inquiryFields,
+	stayTopics
+} from '../../lib/data/agentTools';
+import { excursionInfo, excursionMinutes, excursions } from '../../lib/data/excursions';
+import { getStay, maxCabinCapacity } from '../../lib/data/stay';
+import { locales, sitePageUrl } from '../../lib/i18n';
+import { getMessages, t } from '../../lib/messages';
 
 export const getStaticPaths: GetStaticPaths = () =>
 	locales.map((locale) => ({ params: { locale } }));
@@ -14,26 +18,20 @@ export const getStaticPaths: GetStaticPaths = () =>
 export const GET: APIRoute = ({ params }) => {
 	const locale = params.locale!;
 	const m = getMessages(locale);
-	const tools = getAgentTools(locale);
-	const cabins = getCabins(locale);
-
+	const stay = getStay(locale);
 	const agentSiteData = {
 		stay: {
-			name: 'Cabañas Ucihuen',
-			source: sitePageUrl('/', locale),
-			location: m.faq_location_answer,
-			capacity: cabins.map((cabin) => cabin.title),
-			cabins: cabins.map(({ title, capacity, bedrooms, floors, rooms }) => ({
-				title,
-				capacity,
-				bedrooms,
-				floors,
-				rooms
-			})),
-			bedroomNote: m.agent_bedroom_note,
-			amenities: m.home_amenities_desc,
-			amenityList: Object.keys(amenityIcons).map((key) => m[key]),
-			nearby: `${m.home_desc_2_before} ${m.home_desc_2_link}${m.home_desc_2_after}`
+			...stay,
+			cabins: stay.cabins.map(
+				({ title, capacity, bedrooms, bedsInLivingDining, floors, rooms }) => ({
+					title,
+					capacity,
+					bedrooms,
+					bedsInLivingDining,
+					floors,
+					rooms
+				})
+			)
 		},
 		booking: {
 			source: sitePageUrl('/contact', locale),
@@ -52,10 +50,46 @@ export const GET: APIRoute = ({ params }) => {
 					...excursion.interests.map((key) => m[`excursion_filter_${key}`])
 				])
 			],
+			categoryIds: [
+				...excursion.interests,
+				...(excursion.tags.some((tag) => ['trails', 'trekking'].includes(tag)) ? ['hiking'] : [])
+			],
 			directions: excursion.mapsUrl,
-			website: excursion.websiteUrl
-		}))
+			website: excursion.websiteUrl,
+			visitMinutes: excursionMinutes(excursion.visit),
+			difficulty: null,
+			familyFriendly: null,
+			petsAllowed: null,
+			isOpen: null
+		})),
+		inquiry: {
+			locale,
+			maxCabinCapacity,
+			chat: WHATSAPP_CHAT_URL,
+			greeting: m.inquiry_greeting,
+			labels: Object.fromEntries(inquiryFields.map((key) => [key, m[`inquiry_${key}`]])),
+			yes: m.inquiry_yes,
+			no: m.inquiry_no,
+			incomplete: m.agent_inquiry_incomplete,
+			ready: m.agent_inquiry_ready,
+			dateError: m.agent_inquiry_date_error,
+			capacityError: t(locale, 'agent_inquiry_capacity_error', { capacity: maxCabinCapacity })
+		}
 	};
 
-	return Response.json({ agentSiteData, tools, stayTopics });
+	return Response.json({
+		agentSiteData,
+		tools: getAgentTools(locale),
+		stayTopics,
+		excursionCategories,
+		excursionDifficulties,
+		messages: {
+			invalid: m.agent_invalid_arguments,
+			note: m.excursions_note,
+			browse: m.agent_excursion_browse,
+			none: m.agent_excursion_none,
+			family: m.agent_excursion_family,
+			unknown: m.agent_excursion_unknown
+		}
+	});
 };

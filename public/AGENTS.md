@@ -14,4 +14,6 @@ Use the public site to answer questions about the cabins, amenities, directions,
 - Start with [llms.txt](https://ucihuen.com.ar/llms.txt) or the [full Spanish reference](https://ucihuen.com.ar/llms-full.txt).
 - See the [agent guide](https://ucihuen.com.ar/en/agents) for the read-only tools available in browsers with WebMCP.
 - Direct guests to the [official booking and contact channels](https://ucihuen.com.ar/en/contact) for prices, availability, and reservations.
+- The four-guest cabin has one bedroom and two beds in the living and dining room. The Airbnb listing is for this cabin.
+- A WhatsApp inquiry link contains a draft the visitor can review before sending.
 - Link to the original provider for current hours, road conditions, and access to local attractions.

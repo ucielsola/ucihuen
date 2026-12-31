@@ -1,19 +1,4 @@
 {
 	"trailingSlash": false,
-	"cleanUrls": true,
-	"headers": [
-		{
-			"source": "/:page(en|pt|(?:en/|pt/)?(?:about|contact|privacy|agents|galeria|paseos|glossary))",
-			"headers": [{ "key": "Vary", "value": "Accept" }]
-		}
-	],
-	"rewrites": [
-		{
-			"source": "/:page(en|pt|(?:en/|pt/)?(?:about|contact|privacy|agents|galeria|paseos|glossary))",
-			"has": [
-				{ "type": "header", "key": "accept", "value": "(?:.*,\\s*)?text/markdown\\s*(?:,.*)?" }
-			],
-			"destination": "/:page.md"
-		}
-	]
+	"cleanUrls": true
 }

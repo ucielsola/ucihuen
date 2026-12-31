@@ -15,3 +15,5 @@ node_modules
 !.claude/agents/ui-ux-designer.md
 .agents/
 /fotos/
+
+/.evals/

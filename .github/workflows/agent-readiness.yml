@@ -1,0 +1,41 @@
+name: Agent readiness
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  deterministic:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.20.0
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: npm run lint
+      - run: npm run build
+      - run: npm run test:agent-readiness
+
+  native-webmcp:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.20.0
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: npm run build
+      - name: Install pinned Chrome for Testing
+        run: |
+          chrome="$(bash tests/webmcp/install-chrome.sh "$RUNNER_TEMP/ucihuen-chrome")"
+          "$chrome" --version
+          echo "WEBMCP_CHROME_PATH=$chrome" >> "$GITHUB_ENV"
+      - run: npm run test:webmcp:smoke

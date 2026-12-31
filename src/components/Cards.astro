@@ -20,7 +20,7 @@ const m = getMessages(locale);
 					<a href={localizeHref('/galeria', locale) + '#' + cabin.id}>
 						<strong>{cabin.title}</strong>
 						<span>
-							{cabin.floors} · {cabin.homepageRooms.join(' · ')}
+							{cabin.floors} · {cabin.rooms.join(' · ')}
 						</span>
 						<span class="link">
 							{m.home_gallery}

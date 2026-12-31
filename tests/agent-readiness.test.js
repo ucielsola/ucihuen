@@ -3,16 +3,24 @@ import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import test from 'node:test';
 import { runInNewContext } from 'node:vm';
-import { dev } from 'astro';
+import { startProductionServer } from './production-server.mjs';
+import { registerTools } from '../dist/client/webmcp.js';
 import { markdownResponse } from '../src/lib/contentNegotiation.mjs';
 
 const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
 const built = (path) => read(`../dist/client/${path}`);
 const site = 'https://ucihuen.com.ar';
+const expand = (value) =>
+	value
+		.replace(
+			'{address}',
+			'Los Coihues entre Los Alerces y Las Lauras, Villa Turística Lago Puelo, Chubut, Argentina'
+		)
+		.replace('{capacity}', '4');
 const locales = ['es', 'en', 'pt'];
 const excursionCount = 23;
 const homepage = await renderProductionHomepage();
-const webMcpSource = await built('webmcp.js');
+const webMcpSource = homepage.html.match(/<script [^>]*data-webmcp=[^>]*>(.*?)<\/script>/s)[1];
 
 async function renderProductionHomepage() {
 	const { default: handler } =
@@ -199,16 +207,21 @@ test('Markdown negotiation varies production homepage responses and leaves norma
 		404
 	);
 	assert.equal(notFound.status, 404);
-	assert.equal(notFound.headers.get('Cache-Control'), 'no-store');
+	assert.match(notFound.headers.get('Cache-Control'), /no-store/);
 });
 
 test('Vercel config preserves Astro-generated homepage and function routing', async () => {
 	const config = JSON.parse(await read('../vercel.json'));
 	assert.equal(config.trailingSlash, false);
 	assert.equal(config.cleanUrls, true);
-	assert.ok(config.rewrites.some((rule) => rule.destination === '/:page.md'));
 	const output = JSON.parse(await read('../.vercel/output/config.json'));
-	assert.ok(output.routes.some((route) => route.handle === 'filesystem'));
+	const filesystem = output.routes.findIndex((route) => route.handle === 'filesystem');
+	assert.ok(filesystem > 0);
+	const negotiation = output.routes.slice(0, filesystem).find((route) => route.has);
+	assert.ok(negotiation);
+	assert.match(negotiation.dest, /_render/);
+	assert.match('/en/contact', new RegExp(negotiation.src));
+	assert.doesNotMatch('/agent-data/es.json', new RegExp(negotiation.src));
 	assert.ok(output.routes.some((route) => route.src === '^/api/reviews/?$'));
 	assert.ok(output.routes.some((route) => route.src === '^/$' && route.dest === '_render'));
 	assert.ok(
@@ -291,14 +304,15 @@ test('booking facts and source-qualified cabin details appear in the published r
 		'faq_parking_answer',
 		'home_amenities_desc'
 	]) {
-		assert.ok(full.includes(spanish[key]), key);
+		assert.ok(full.includes(expand(spanish[key])), key);
 	}
 	assert.match(full, /### Cabaña para 7 personas\n\nDos plantas\. 2 Habitaciones/);
 	const fourPersonCabin = full.split('### Cabaña para 4 personas\n\n')[1]?.split('\n## ')[0];
 	assert.ok(fourPersonCabin);
-	assert.match(fourPersonCabin, /^Una planta\. Cocina-Comedor, Living con futones, Baño\./);
-	assert.ok(fourPersonCabin.includes(spanish.agent_bedroom_note));
-	assert.match(fourPersonCabin, /la portada indica 2 habitaciones y la galería indica 1/);
+	assert.match(
+		fourPersonCabin,
+		/^Una planta\. 1 Dormitorio, Cocina-Comedor, Living-comedor con 2 camas, Baño\./
+	);
 	assert.doesNotMatch(fourPersonCabin, /Airbnb|Booking\.com/);
 	assert.match(full, /A menos de 3 kilómetros, se encuentra el Parque Nacional Lago Puelo/);
 	assert.match(full, /El sitio no publica tarifas ni un calendario propio/);
@@ -319,12 +333,7 @@ test('booking facts and source-qualified cabin details appear in the published r
 	}
 });
 
-test('visitor cabin cards, gallery, FAQ and footer keep their original localized presentation', async () => {
-	const bedrooms = {
-		es: ['2 Habitaciones', '1 Habitación'],
-		en: ['2 Bedrooms', '1 BEDROOM'],
-		pt: ['2 Quartos', '1 Quarto']
-	};
+test('visitor cabin cards and gallery agree, and FAQ and footer keep their localized presentation', async () => {
 	const faqTopics = ['location', 'capacity', 'pets', 'wifi', 'booking', 'breakfast', 'parking'];
 
 	for (const locale of locales) {
@@ -334,9 +343,12 @@ test('visitor cabin cards, gallery, FAQ and footer keep their original localized
 		const gallery = await htmlFor(prefix + '/galeria');
 		const homeCard = home.match(/href="[^"]*#cab-2"[^>]*>(.*?)<\/a>/s)?.[1];
 		const gallerySubtitle = gallery.match(/<article id="cab-2"[^>]*>.*?<h3[^>]*>(.*?)<\/h3>/s)?.[1];
-		assert.ok(homeCard?.includes(bedrooms[locale][0]), `homepage bedrooms in ${locale}`);
-		assert.equal(gallerySubtitle, m.gallery_cab2_subtitle);
-		assert.equal(gallerySubtitle.split(' | ')[0], bedrooms[locale][1]);
+		assert.ok(homeCard?.includes(m.room_bedrooms_1));
+		assert.ok(gallerySubtitle?.startsWith(m.room_bedrooms_1));
+		for (const text of [homeCard, gallerySubtitle]) {
+			assert.ok(text.includes(m.room_living_beds.replace('{beds}', '2')));
+			assert.ok(!text.includes(m.room_bedrooms_2));
+		}
 		if (locale === 'en') assert.ok(homeCard.includes('Cabin for 4 guests'));
 
 		const questions = [
@@ -347,10 +359,11 @@ test('visitor cabin cards, gallery, FAQ and footer keep their original localized
 			faqTopics.map((key) => m[`faq_${key}_question`])
 		);
 		for (const topic of faqTopics) {
-			assert.ok(htmlText(home).includes(m[`faq_${topic}_answer`]), `FAQ ${topic} in ${locale}`);
+			assert.ok(
+				htmlText(home).includes(expand(m[`faq_${topic}_answer`])),
+				`FAQ ${topic} in ${locale}`
+			);
 		}
-		assert.ok(!htmlText(home).includes(m.agent_bedroom_note));
-		assert.ok(!htmlText(gallery).includes(m.agent_bedroom_note));
 
 		const footerNav = home.match(/<nav class="trust-links\b[^"]*"[^>]*>(.*?)<\/nav>/s)?.[1];
 		assert.ok(footerNav);
@@ -362,29 +375,23 @@ test('visitor cabin cards, gallery, FAQ and footer keep their original localized
 });
 
 async function webMcpData(html) {
-	const source = html.match(/<script [^>]*src="\/webmcp.js"[^>]*data-source="([^"]+)"/)?.[1];
+	const source = html.match(
+		/<script [^>]*data-webmcp="\/webmcp.js"[^>]*data-source="([^"]+)"/
+	)?.[1];
 	assert.ok(source, 'built page loads WebMCP with a locale-specific data URL');
 	return { source, data: JSON.parse(await built(source.slice(1))) };
 }
 
-async function registeredTools({ source, data }, { legacy = false, reject } = {}) {
+async function registeredTools({ source, data }) {
 	const tools = new Map();
-	const modelContext = {
-		async registerTool(tool) {
-			if (tool.name === reject) throw new Error('Registration rejected');
-			tools.set(tool.name, tool);
-		}
-	};
-	const script = { currentScript: { dataset: { source } } };
-	runInNewContext(webMcpSource, {
-		document: legacy ? script : { ...script, modelContext },
-		navigator: legacy ? { modelContext } : {},
-		fetch: async (url) => {
+	await registerTools(
+		{ registerTool: (tool) => tools.set(tool.name, tool) },
+		source,
+		async (url) => {
 			assert.equal(url, source);
 			return { ok: true, json: async () => data };
 		}
-	});
-	await new Promise(setImmediate);
+	);
 	return tools;
 }
 
@@ -398,6 +405,9 @@ function assertSchema(schema, value) {
 				: Number.isInteger(value)
 					? 'integer'
 					: typeof value;
+	if (schema.enum) assert.ok(schema.enum.includes(value));
+	if (schema.maxLength) assert.ok([...value].length <= schema.maxLength);
+	if (schema.minimum) assert.ok(value >= schema.minimum);
 	assert.ok([schema.type].flat().includes(type), `expected ${schema.type}, got ${type}`);
 	if (type === 'object') {
 		for (const key of schema.required) assert.ok(Object.hasOwn(value, key), key);
@@ -421,7 +431,12 @@ test('built WebMCP callbacks match the localized guide and publish read-only sit
 		const m = JSON.parse(await read(`../messages/${locale}.json`));
 		const html = await htmlFor(path + '/agents');
 		const tools = await registeredTools(await webMcpData(html));
-		const names = ['get_stay_information', 'get_booking_options', 'find_local_excursions'];
+		const names = [
+			'get_stay_information',
+			'get_booking_options',
+			'find_local_excursions',
+			'prepare_booking_inquiry'
+		];
 		assert.deepEqual([...tools.keys()], names);
 		for (const tool of tools.values()) {
 			assert.ok(html.includes(`<code>${tool.name}</code>`));
@@ -431,7 +446,7 @@ test('built WebMCP callbacks match the localized guide and publish read-only sit
 			assert.equal(tool.inputSchema.additionalProperties, false);
 		}
 		assert.ok(html.includes('href="/llms.txt"') && html.includes('href="/llms-full.txt"'));
-		const [stay, booking, excursions] = names.map((name) => tools.get(name));
+		const [stay, booking, excursions, inquiry] = names.map((name) => tools.get(name));
 		const topics = ['all', 'location', 'capacity', 'amenities', 'nearby'];
 		assert.deepEqual(Array.from(stay.inputSchema.properties.topic.enum), topics);
 		assert.equal(stay.inputSchema.required.length, 0);
@@ -447,11 +462,16 @@ test('built WebMCP callbacks match the localized guide and publish read-only sit
 			Array.from(capacity.cabins, (cabin) => [cabin.capacity, cabin.bedrooms]),
 			[
 				[7, 2],
-				[4, null]
+				[4, 1]
 			]
 		);
-		assert.equal(capacity.bedroomNote, m.agent_bedroom_note);
-		assert.doesNotMatch(capacity.bedroomNote, /Airbnb|Booking\.com/);
+		assert.equal(
+			capacity.bedroomNote,
+			expand(m.agent_bedroom_note).replace('{bedrooms}', '1').replace('{beds}', '2')
+		);
+		assert.equal(capacity.cabins[1].bedsInLivingDining, 2);
+		assert.ok(capacity.cabins[1].rooms.includes(m.room_living_beds.replace('{beds}', '2')));
+
 		assert.ok(!capacity.cabins[1].rooms.includes(m.room_bedrooms_2));
 		const amenities = await stay.execute({ topic: 'amenities' });
 		assert.ok(amenities.amenityList.includes(m.amenity_pets));
@@ -469,7 +489,7 @@ test('built WebMCP callbacks match the localized guide and publish read-only sit
 			if (phone) assert.ok(htmlText(contact).includes(phone));
 		}
 
-		assert.deepEqual(Array.from(excursions.inputSchema.required), ['query']);
+		assert.deepEqual(excursions.inputSchema.required, []);
 		assert.equal(excursions.inputSchema.properties.query.maxLength, 120);
 		const factory = await excursions.execute({ query: 'Jauja' });
 		assertSchema(excursions.outputSchema, factory);
@@ -486,29 +506,165 @@ test('built WebMCP callbacks match the localized guide and publish read-only sit
 					name === m.excursion_2_title && description === m.excursion_2_desc
 			)
 		);
-		for (const query of ['', '   ', 'not-a-local-activity', 'a'.repeat(130)]) {
-			const empty = await excursions.execute({ query });
-			assertSchema(excursions.outputSchema, empty);
-			assert.equal(empty.results.length, 0);
-			assert.ok(empty.query.length <= 120);
+		assert.equal(found.results[0].name, m.excursion_2_title);
+		for (const query of ['senderismo', 'hiking', 'trilhas']) {
+			const result = excursions.execute({ query });
+			assert.ok(result.results.length > 0);
+			assert.ok(result.results.every(({ categoryIds }) => categoryIds.includes('hiking')));
+		}
+		for (const query of ['paseo con niños', 'outings with kids', 'passeio com crianças']) {
+			const result = excursions.execute({ query });
+			assert.ok(result.results.length > 0);
+			assert.ok(result.results.every(({ familyFriendly }) => familyFriendly === null));
+			assert.ok(result.note.includes(m.agent_excursion_family));
+		}
+		for (const query of ['con perro', 'with dog', 'com cachorro']) {
+			assert.deepEqual(excursions.execute({ query }).results, []);
+		}
+		const short = excursions.execute({ category: 'nature', maxVisitMinutes: 60, families: true });
+		assert.ok(short.results.length > 0);
+		assert.ok(
+			short.results.every(
+				({ categoryIds, visitMinutes, isOpen, petsAllowed }) =>
+					categoryIds.includes('nature') &&
+					visitMinutes.max <= 60 &&
+					isOpen === null &&
+					petsAllowed === null
+			)
+		);
+		assert.notEqual(short.results[0].drive, short.results[0].visit);
+		assert.deepEqual(excursions.execute({ difficulty: 'easy' }).results, []);
+		assert.deepEqual(excursions.execute({ pets: false }).results, []);
+		assert.deepEqual(excursions.execute({ query: 'not-a-local-activity' }).results, []);
+		assert.equal(excursions.execute({ query: '   ' }).results.length, 6);
+		for (const invalid of [
+			{ query: 'a'.repeat(121) },
+			{ category: 'unsupported' },
+			{ maxVisitMinutes: 0 },
+			{ families: 'true' }
+		]) {
+			assert.equal(excursions.execute(invalid).error, m.agent_invalid_arguments);
+		}
+		assert.equal(stay.execute({ topic: 'unknown' }).error, m.agent_invalid_arguments);
+		assert.equal(booking.execute(null).error, m.agent_invalid_arguments);
+		assert.equal(options.options.find(({ name }) => name === 'Airbnb').cabinCapacity, 4);
+
+		const year = new Date().getUTCFullYear() + 2;
+		const fields = { checkin: `${year}-10-15`, checkout: `${year}-10-18`, guests: 6, pets: false };
+		assertSchema(inquiry.inputSchema, fields);
+		const originalFetch = globalThis.fetch;
+		let draft;
+		try {
+			globalThis.fetch = () => assert.fail('Draft must not initiate a network request');
+			draft = inquiry.execute(fields);
+		} finally {
+			globalThis.fetch = originalFetch;
+		}
+		assertSchema(inquiry.outputSchema, draft);
+		assert.equal(draft.status, 'ready');
+		assert.deepEqual(draft.missing, []);
+		const draftUrl = new URL(draft.url);
+		assert.equal(draftUrl.host, 'wa.me');
+		assert.equal(draftUrl.searchParams.get('text'), draft.summary);
+		assert.ok(draft.summary.includes(m.inquiry_no));
+		assert.ok(draft.summary.includes(m.inquiry_greeting));
+		const partial = inquiry.execute({ guests: 4, pets: true });
+		assert.equal(partial.status, 'incomplete');
+		assert.deepEqual(partial.missing, ['checkin', 'checkout']);
+		assert.ok(partial.summary.includes(m.inquiry_yes));
+		assert.equal(new URL(inquiry.execute().url).search, '');
+		for (const invalid of [
+			{ ...fields, checkin: `${year}-02-30` },
+			{ ...fields, checkout: fields.checkin },
+			{ ...fields, checkout: `${year}-10-14` },
+			{ checkin: '2000-01-01' },
+			{ checkout: '2000-01-02' },
+			{ guests: 8 },
+			{ guests: 0 },
+			{ guests: 2.5 },
+			{ guests: '4' },
+			{ pets: 'true' },
+			{ checkin: 'tomorrow' },
+			{ surprise: true }
+		]) {
+			const outcome = inquiry.execute(invalid);
+			assertSchema(inquiry.outputSchema, outcome);
+			assert.ok(outcome.error);
+			if (outcome.url) assert.equal(new URL(outcome.url).search, '');
 		}
 	}
 });
 
-test('WebMCP is optional and each registration can fail independently', async () => {
-	const data = await webMcpData(await htmlFor('/agents'));
-	assert.doesNotThrow(() => runInNewContext(webMcpSource, { document: {}, navigator: {} }));
-	assert.doesNotThrow(() =>
-		runInNewContext(webMcpSource, { document: { modelContext: {} }, navigator: {} })
-	);
-	const legacy = await registeredTools(data, { legacy: true, reject: 'get_stay_information' });
-	assert.deepEqual([...legacy.keys()], ['get_booking_options', 'find_local_excursions']);
+test('WebMCP bootstrap is optional, waits for asynchronous registration and tolerates partial failure', async (t) => {
+	const { source, data } = await webMcpData(await htmlFor('/agents'));
+	let moduleLoads = 0;
+	const script = webMcpSource.replace('import(webmcp)', 'loadModule(webmcp)');
+	const loadModule = async (path) => {
+		assert.equal(path, '/webmcp.js');
+		moduleLoads++;
+		return { registerTools: (context, endpoint) => registerTools(context, endpoint, fetchData) };
+	};
+	let finishFetch;
+	const fetchData = (url) => {
+		assert.equal(url, source);
+		return new Promise((resolve) => {
+			finishFetch = resolve;
+		});
+	};
+	const page = { currentScript: { dataset: { webmcp: '/webmcp.js', source } } };
+	runInNewContext(script, { document: page, navigator: {}, loadModule });
+	assert.equal(moduleLoads, 0);
+	let ready;
+	const names = [];
+	const warn = t.mock.method(console, 'warn', () => {});
+	const context = {
+		waitForToolsUntil(promise) {
+			ready = promise;
+		},
+		async registerTool(tool) {
+			if (tool.name === 'get_stay_information') throw new Error('registration rejected');
+			names.push(tool.name);
+		}
+	};
+	runInNewContext(script, {
+		document: { ...page, modelContext: {} },
+		navigator: { modelContext: context },
+		loadModule
+	});
+	assert.equal(typeof ready.then, 'function');
+	await new Promise(setImmediate);
+	assert.deepEqual(names, []);
+	finishFetch({ ok: true, json: async () => data });
+	await ready;
+	assert.deepEqual(names, [
+		'get_booking_options',
+		'find_local_excursions',
+		'prepare_booking_inquiry'
+	]);
+	assert.equal(warn.mock.callCount(), 1);
+
+	for (const load of [
+		async () => ({ ok: false, status: 503 }),
+		async () => {
+			throw new Error('network down');
+		},
+		async () => ({
+			ok: true,
+			json: async () => {
+				throw new Error('invalid JSON');
+			}
+		})
+	]) {
+		await assert.rejects(
+			registerTools({ registerTool: () => assert.fail('registered on failed load') }, source, load)
+		);
+	}
 });
 
 test('public agent endpoints return the appropriate media types over local HTTP', async () => {
-	const server = await dev({ logLevel: 'silent', server: { host: '127.0.0.1' } });
+	const server = await startProductionServer();
 	try {
-		const origin = `http://127.0.0.1:${server.address.port}`;
+		const { origin } = server;
 		for (const locale of locales) {
 			const prefix = locale === 'es' ? '' : '/' + locale;
 			for (const suffix of [
@@ -528,10 +684,62 @@ test('public agent endpoints return the appropriate media types over local HTTP'
 				assert.match(direct.headers.get('Content-Type'), /^text\/markdown/);
 				assert.equal(direct.headers.get('Link'), `<${site}${canonical}>; rel="canonical"`);
 				assert.match(await direct.text(), /\n## Sitemap\n/);
-				const html = await fetch(origin + canonical, {
-					headers: { Accept: 'text/markdown;q=0, text/html' }
-				});
-				assert.match(html.headers.get('Content-Type'), /^text\/html/);
+				for (const accept of [
+					'text/html',
+					'TEXT/MARKDOWN;q=0',
+					'text/markdown;q=0.000, text/html',
+					'text/*'
+				]) {
+					const html = await fetch(origin + canonical, { headers: { Accept: accept } });
+					assert.equal(html.status, 200, canonical);
+					assert.match(html.headers.get('Content-Type'), /^text\/html/);
+					assert.match(html.headers.get('Vary'), /Accept/i);
+					await html.text();
+				}
+				for (const accept of [
+					'text/markdown',
+					'text/html, TEXT/MARKDOWN; charset=utf-8;q=0.9',
+					'text/markdown;q=1.000'
+				]) {
+					const negotiated = await fetch(origin + canonical, { headers: { Accept: accept } });
+					assert.equal(negotiated.status, 200, canonical);
+					assert.match(negotiated.headers.get('Content-Type'), /^text\/markdown/);
+					assert.match(negotiated.headers.get('Vary'), /Accept/i);
+					assert.match(negotiated.headers.get('Cache-Control'), /no-store/);
+					assert.match(await negotiated.text(), /\n## Sitemap\n/);
+				}
+				assert.match((await fetch(origin + canonical)).headers.get('Content-Type'), /^text\/html/);
+				if (!suffix) {
+					const { data } = await webMcpData(await htmlFor(canonical));
+					const schemas = [
+						...(await htmlFor(canonical)).matchAll(
+							/<script type="application\/ld\+json">(.*?)<\/script>/gs
+						)
+					];
+					const schema = schemas
+						.map(([, json]) => JSON.parse(json))
+						.find((item) => item['@type'] === 'LodgingBusiness');
+					assert.deepEqual(
+						schema.amenityFeature.map(({ name }) => name),
+						data.agentSiteData.stay.amenityList
+					);
+					assert.equal(schema.address.streetAddress, data.agentSiteData.stay.address.streetAddress);
+					const [large, small] = schema.containsPlace;
+					for (const [index, room] of [large, small].entries()) {
+						const cabin = data.agentSiteData.stay.cabins[index];
+						assert.equal(room.occupancy.maxValue, cabin.capacity);
+						assert.equal(room.numberOfBedrooms, cabin.bedrooms);
+						assert.equal(room.description, cabin.rooms.join(' · '));
+						assert.ok(
+							(await (await fetch(origin + mirror)).text()).includes(cabin.rooms.join(', '))
+						);
+					}
+					assert.equal(large.sameAs, undefined);
+					assert.equal(
+						small.sameAs,
+						data.agentSiteData.booking.options.find(({ name }) => name === 'Airbnb').url
+					);
+				}
 			}
 		}
 
@@ -541,16 +749,24 @@ test('public agent endpoints return the appropriate media types over local HTTP'
 			'/agent-home.md': 'text/markdown',
 			'/agents': 'text/html',
 			'/robots.txt': 'text/plain',
-			'/sitemap.xml': 'application/xml'
+			'/sitemap.xml': 'application/xml',
+			'/sitemap.md': 'text/markdown',
+			'/contact.md': 'text/markdown',
+			'/webmcp.js': 'application/javascript',
+			'/booking-inquiry.js': 'application/javascript',
+			...Object.fromEntries(
+				locales.map((locale) => [`/agent-data/${locale}.json`, 'application/json'])
+			)
 		})) {
 			const response = await fetch(origin + path, { redirect: 'manual' });
 			assert.equal(response.status, 200, path);
 			assert.equal(response.headers.get('content-type')?.split(';')[0], expected, path);
 			const body = await response.text();
-			if (expected !== 'text/html') assert.equal(body, await built(path.slice(1)));
+			if (expected !== 'text/html' && path !== '/contact.md')
+				assert.equal(body, await built(path.slice(1)));
 		}
 	} finally {
-		await server.stop();
+		server.close();
 	}
 });
 

@@ -1,6 +1,6 @@
 import { SITE_URL } from './config';
 
-export const locales = ['es', 'en', 'pt'];
+export { locales } from './pageCatalog.mjs';
 
 export function localizeHref(path: string, locale: string): string {
 	const clean = delocalizePath(path);

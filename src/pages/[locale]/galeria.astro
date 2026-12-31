@@ -20,7 +20,7 @@ const sections = [
 	{
 		key: 'cab_1',
 		path: '/int/cab_1/',
-		headingKey: 'gallery_cab1_heading',
+		heading: cabins[0].title,
 		subtitle: cabins[0].gallerySubtitle,
 		altKey: 'alt_interior_cab1_photo',
 		id: 'cab-1'
@@ -28,7 +28,7 @@ const sections = [
 	{
 		key: 'cab_2',
 		path: '/int/cab_2/',
-		headingKey: 'gallery_cab2_heading',
+		heading: cabins[1].title,
 		subtitle: cabins[1].gallerySubtitle,
 		altKey: 'alt_interior_cab2_photo',
 		id: 'cab-2'
@@ -36,7 +36,7 @@ const sections = [
 	{
 		key: 'ext',
 		path: '/ext/',
-		headingKey: 'gallery_ext_heading',
+		heading: m.gallery_ext_heading,
 		subtitle: m.gallery_ext_subtitle,
 		altKey: 'alt_exterior_photo',
 		id: undefined
@@ -68,7 +68,7 @@ try {
 
 const slidesData = sections.map((sec, si) => ({
 	id: sec.id,
-	heading: m[sec.headingKey],
+	heading: sec.heading,
 	subtitle: sec.subtitle,
 	delay: 2300 + si * 100,
 	slides: (imagePaths[sec.key] || []).map((path, i) => ({

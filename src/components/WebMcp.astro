@@ -2,4 +2,20 @@
 const { locale } = Astro.props;
 ---
 
-<script is:inline defer src="/webmcp.js" data-source={`/agent-data/${locale}.json`}></script>
+<script is:inline data-webmcp="/webmcp.js" data-source={`/agent-data/${locale}.json`}>
+	(() => {
+		const context = [document.modelContext, navigator.modelContext].find(
+			(candidate) => typeof candidate?.registerTool === 'function'
+		);
+		if (!context) return;
+		const { webmcp, source } = document.currentScript.dataset;
+		const ready = import(webmcp)
+			.then(({ registerTools }) => registerTools(context, source))
+			.catch((error) => console.warn('Ucihuen WebMCP tools unavailable', error));
+		try {
+			context.waitForToolsUntil?.(ready);
+		} catch {
+			// Registration also works in browsers without a readiness hook.
+		}
+	})();
+</script>

@@ -1,21 +1,20 @@
-export function markdownResponse(accept, body, status = 200) {
-	const acceptsMarkdown = (accept || '').split(',').some((entry) => {
-		const [mediaType, ...parameters] = entry.trim().toLowerCase().split(';');
-		const quality = parameters.find((parameter) => parameter.trim().startsWith('q='));
-		return mediaType.trim() === 'text/markdown' && (!quality || Number(quality.split('=')[1]) > 0);
-	});
+// Shared by Astro and Vercel's pre-filesystem route. Use a portable regex for both.
+const markdownType = '[tT][eE][xX][tT]/[mM][aA][rR][kK][dD][oO][wW][nN]';
+const parameter = '[a-pr-zA-PR-Z][\\w-]*|[qQ][\\w-]+';
+const option = `(?:;\\s*(?:${parameter})\\s*=\\s*[^;,]+)*`;
+const quality = '(?:;\\s*[qQ]\\s*=\\s*(?:1(?:\\.0*)?|0?\\.0*[1-9][0-9]*))?';
+export const markdownAcceptPattern = `(?:^|,)\\s*${markdownType}\\s*${option}${quality}\\s*${option}(?:,|$)`;
+const acceptsMarkdown = new RegExp(markdownAcceptPattern);
 
-	if (!acceptsMarkdown) return null;
+export function markdownResponse(accept, body, status = 200) {
+	if (!acceptsMarkdown.test(accept ?? '')) return null;
 
 	return new Response(typeof body === 'function' ? body() : body, {
 		status,
 		headers: {
 			'Content-Type': 'text/markdown; charset=utf-8',
 			Vary: 'Accept',
-			'Cache-Control':
-				status === 404
-					? 'no-store'
-					: 'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400'
+			'Cache-Control': 'private, no-store'
 		}
 	});
 }

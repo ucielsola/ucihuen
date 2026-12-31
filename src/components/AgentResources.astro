@@ -1,10 +1,11 @@
 ---
-import { getAgentTools, stayTopics } from '../lib/data/agentTools';
+import { getAgentParameters, getAgentTools } from '../lib/data/agentTools';
 import { getMessages } from '../lib/messages';
 
 const { locale } = Astro.props;
 const m = getMessages(locale);
 const tools = getAgentTools(locale);
+const params = getAgentParameters(locale);
 ---
 
 <dl>
@@ -16,12 +17,7 @@ const tools = getAgentTools(locale);
 				</dt>
 				<dd>
 					{tool.description}
-					{key === 'stay' && (
-						<span>
-							{' '}
-							(<code>{stayTopics.join(' | ')}</code>)
-						</span>
-					)}
+					{params[key as keyof typeof params] && <p>{params[key as keyof typeof params]}</p>}
 				</dd>
 			</>
 		))

@@ -326,6 +326,7 @@ const destinations: Destination[] = [
 export const excursions = destinations.map(
 	({ tags, destination, destinationPlaceId, ...item }) => ({
 		...item,
+		tags,
 		titleKey: `excursion_${item.id}_title`,
 		descKey: `excursion_${item.id}_desc`,
 		tagKeys: tags.map((tag) => `excursion_tag_${tag}`),
@@ -342,4 +343,12 @@ export function excursionInfo(item: Excursion, m: Record<string, string>) {
 			item.visit === 'half_day' || item.visit === 'day' ? m[`excursion_${item.visit}`] : item.visit,
 		booking: m[`excursion_booking_${item.booking}`]
 	};
+}
+
+export function excursionMinutes(visit: Excursion['visit']) {
+	const range = /^(\d+)(?:–(\d+))? (min|h)$/.exec(visit);
+	if (!range) return null;
+	const [, min, max = min, unit] = range;
+	const multiplier = unit === 'h' ? 60 : 1;
+	return { min: Number(min) * multiplier, max: Number(max) * multiplier };
 }

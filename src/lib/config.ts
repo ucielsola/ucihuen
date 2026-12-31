@@ -9,9 +9,19 @@ export const PARK_URL =
 export const MAP_URL =
 	'https://www.google.com/maps/search/?api=1&query=Caba%C3%B1as%20Ucihuen%2C%20Lago%20Puelo';
 
+export const lodgingAddress = {
+	streetAddress: 'Los Coihues entre Los Alerces y Las Lauras',
+	addressLocality: 'Lago Puelo',
+	addressRegion: 'Chubut',
+	postalCode: '9211',
+	addressCountry: 'AR'
+};
+export const lodgingAddressText = `${lodgingAddress.streetAddress}, Villa Turística ${lodgingAddress.addressLocality}, ${lodgingAddress.addressRegion}, Argentina`;
+export const airbnbCabinCapacity = 4;
+
 export const bookingOptions = [
 	{ name: 'Booking.com', url: BOOKING_URL },
-	{ name: 'Airbnb', url: AIRBNB_URL },
+	{ name: 'Airbnb', url: AIRBNB_URL, cabinCapacity: airbnbCabinCapacity },
 	{ name: 'WhatsApp', url: WHATSAPP_URL, phone: PHONE }
 ];
 

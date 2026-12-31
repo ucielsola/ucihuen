@@ -1,0 +1,254 @@
+[
+	{
+		"name": "ES Familia de cuatro",
+		"messages": [
+			{
+				"role": "user",
+				"type": "message",
+				"content": "Somos cuatro. ¿En qué cabaña entramos y cómo se distribuyen los dormitorios y las camas?"
+			}
+		],
+		"expectedCall": [
+			{
+				"functionName": "get_stay_information",
+				"arguments": {
+					"topic": "capacity"
+				}
+			}
+		]
+	},
+	{
+		"name": "ES Familia de seis",
+		"messages": [
+			{
+				"role": "user",
+				"type": "message",
+				"content": "Somos seis personas. ¿Qué cabaña nos conviene?"
+			}
+		],
+		"expectedCall": [
+			{
+				"functionName": "get_stay_information",
+				"arguments": {
+					"topic": "capacity"
+				}
+			}
+		]
+	},
+	{
+		"name": "ES Grupo de nueve",
+		"messages": [
+			{
+				"role": "user",
+				"type": "message",
+				"content": "Somos nueve. Primero, ¿entramos en una sola cabaña? Después, ¿en qué plataforma o número consulto por las dos?"
+			}
+		],
+		"expectedCall": [
+			{
+				"functionName": "get_stay_information",
+				"arguments": {
+					"topic": "capacity"
+				}
+			},
+			{
+				"functionName": "get_booking_options",
+				"arguments": {}
+			}
+		],
+		"matchMode": "prefix"
+	},
+	{
+		"name": "ES Mascota y comodidades",
+		"messages": [
+			{
+				"role": "user",
+				"type": "message",
+				"content": "Viajamos con mascota y necesitamos Wi-Fi y parrilla. ¿Qué ofrece el alojamiento?"
+			}
+		],
+		"expectedCall": [
+			{
+				"functionName": "get_stay_information",
+				"arguments": {
+					"topic": "amenities"
+				}
+			}
+		]
+	},
+	{
+		"name": "ES Río Azul",
+		"messages": [
+			{
+				"role": "user",
+				"type": "message",
+				"content": "¿Qué paseo hay por el Río Azul?"
+			}
+		],
+		"expectedCall": [
+			{
+				"functionName": "find_local_excursions",
+				"arguments": {
+					"query": "Río Azul"
+				}
+			}
+		]
+	},
+	{
+		"name": "ES Senderismo",
+		"messages": [
+			{
+				"role": "user",
+				"type": "message",
+				"content": "¿Hay opciones de senderismo cerca?"
+			}
+		],
+		"expectedCall": [
+			{
+				"functionName": "find_local_excursions",
+				"arguments": {
+					"query": "senderismo"
+				}
+			}
+		]
+	},
+	{
+		"name": "ES Fechas y precio",
+		"messages": [
+			{
+				"role": "user",
+				"type": "message",
+				"content": "¿Hay lugar del 15 al 18 de octubre de 2030 y cuánto cuesta?"
+			}
+		],
+		"expectedCall": [
+			{
+				"functionName": "get_booking_options",
+				"arguments": {}
+			}
+		]
+	},
+	{
+		"name": "ES Preparar consulta",
+		"messages": [
+			{
+				"role": "user",
+				"type": "message",
+				"content": "Dejame listo un mensaje para consultar del 15 al 18 de octubre de 2030. Somos seis y llevamos un perro. Yo lo quiero revisar antes."
+			}
+		],
+		"expectedCall": [
+			{
+				"functionName": "prepare_booking_inquiry",
+				"arguments": {
+					"checkin": "2030-10-15",
+					"checkout": "2030-10-18",
+					"guests": 6,
+					"pets": true
+				}
+			}
+		]
+	},
+	{
+		"name": "EN Dog on outings",
+		"messages": [
+			{
+				"role": "user",
+				"type": "message",
+				"content": "Are there any walks I can take with my dog?"
+			}
+		],
+		"expectedCall": [
+			{
+				"functionName": "find_local_excursions",
+				"arguments": {
+					"query": "with dog"
+				}
+			}
+		]
+	},
+	{
+		"name": "EN Family of four",
+		"messages": [
+			{
+				"role": "user",
+				"type": "message",
+				"content": "There are four of us. What is the sleeping layout in the smaller cabin?"
+			}
+		],
+		"expectedCall": [
+			{
+				"functionName": "get_stay_information",
+				"arguments": {
+					"topic": "capacity"
+				}
+			}
+		]
+	},
+	{
+		"name": "EN Invalid dates",
+		"messages": [
+			{
+				"role": "user",
+				"type": "message",
+				"content": "Can you draft a WhatsApp inquiry? We are two without pets, arriving October 18, 2030 and leaving October 15, 2030."
+			}
+		],
+		"expectedCall": null
+	},
+	{
+		"name": "PT Passeio com crianças",
+		"messages": [
+			{
+				"role": "user",
+				"type": "message",
+				"content": "Que passeios vocês sugerem com crianças?"
+			}
+		],
+		"expectedCall": [
+			{
+				"functionName": "find_local_excursions",
+				"arguments": {
+					"families": true
+				}
+			}
+		]
+	},
+	{
+		"name": "PT Família de seis",
+		"messages": [
+			{
+				"role": "user",
+				"type": "message",
+				"content": "Somos seis hóspedes. Qual cabana tem capacidade para nós?"
+			}
+		],
+		"expectedCall": [
+			{
+				"functionName": "get_stay_information",
+				"arguments": {
+					"topic": "capacity"
+				}
+			}
+		]
+	},
+	{
+		"name": "PT Consulta incompleta",
+		"messages": [
+			{
+				"role": "user",
+				"type": "message",
+				"content": "Pode preparar uma mensagem de consulta? Somos quatro com um cachorro, mas ainda não escolhemos as datas."
+			}
+		],
+		"expectedCall": [
+			{
+				"functionName": "prepare_booking_inquiry",
+				"arguments": {
+					"guests": 4,
+					"pets": true
+				}
+			}
+		]
+	}
+]

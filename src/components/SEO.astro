@@ -1,6 +1,8 @@
 ---
-import { SITE_URL, AIRBNB_URL, BOOKING_URL, MAP_URL, PHONE } from '$lib/config';
+import { SITE_URL, AIRBNB_URL, airbnbCabinCapacity, BOOKING_URL, PHONE } from '$lib/config';
 import { delocalizePath, locales, sitePageUrl } from '$lib/i18n';
+
+import { getStay } from '$lib/data/stay';
 
 interface Props {
 	title: string;
@@ -22,6 +24,9 @@ const currentPath = delocalizePath(Astro.url.pathname);
 const canonicalUrl = sitePageUrl(currentPath, locale);
 const isHomePage = currentPath === '/';
 
+const stay = getStay(locale);
+const address = { '@type': 'PostalAddress', ...stay.address };
+
 const jsonLdData = JSON.stringify({
 	'@context': 'https://schema.org',
 	'@type': 'LodgingBusiness',
@@ -29,23 +34,25 @@ const jsonLdData = JSON.stringify({
 	description,
 	url: SITE_URL,
 	telephone: PHONE,
-	address: {
-		'@type': 'PostalAddress',
-		streetAddress: 'Los Coihues entre Los Alerces y Las Lauras',
-		addressLocality: 'Lago Puelo',
-		addressRegion: 'Chubut',
-		postalCode: '9211',
-		addressCountry: 'AR'
-	},
+	address,
 	image: OG_IMAGE,
-	hasMap: MAP_URL,
+	hasMap: stay.map,
 	petsAllowed: true,
-	amenityFeature: [
-		{ '@type': 'LocationFeatureSpecification', name: 'WiFi', value: true },
-		{ '@type': 'LocationFeatureSpecification', name: 'Parking', value: true },
-		{ '@type': 'LocationFeatureSpecification', name: 'Barbecue grill', value: true }
-	],
-	sameAs: [AIRBNB_URL, BOOKING_URL, 'https://www.instagram.com/ucihuen/']
+	amenityFeature: stay.amenityList.map((name) => ({
+		'@type': 'LocationFeatureSpecification',
+		name,
+		value: true
+	})),
+	containsPlace: stay.cabins.map(({ id, title, capacity, bedrooms, rooms }) => ({
+		'@type': 'Accommodation',
+		name: title,
+		url: sitePageUrl('/galeria', locale) + '#' + id,
+		occupancy: { '@type': 'QuantitativeValue', maxValue: capacity },
+		numberOfBedrooms: bedrooms,
+		description: rooms.join(' · '),
+		...(capacity === airbnbCabinCapacity ? { sameAs: AIRBNB_URL } : {})
+	})),
+	sameAs: [BOOKING_URL, 'https://www.instagram.com/ucihuen/']
 });
 
 const webSiteJsonLdData = JSON.stringify({
@@ -67,14 +74,7 @@ const organizationJsonLdData = JSON.stringify({
 		telephone: PHONE,
 		contactType: 'reservations and customer service'
 	},
-	address: {
-		'@type': 'PostalAddress',
-		streetAddress: 'Los Coihues entre Los Alerces y Las Lauras',
-		addressLocality: 'Lago Puelo',
-		addressRegion: 'Chubut',
-		postalCode: '9211',
-		addressCountry: 'AR'
-	}
+	address
 });
 ---
 

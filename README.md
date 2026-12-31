@@ -1,11 +1,6 @@
 # Cabañas Ucihuen - [Ucihuen.com.ar](https://ucihuen.com.ar)
 
-- ⚡️ SSR
-- 🌐 Hosted with [Vercel](https://vercel.app)
-- 🧡 Built with [SvelteKit](https://kit.svelte.dev)
-- 📩 Forms submissions handled with [FormSubmit](https://formsubmit.co/)
-- 🗺 Google Maps API
-- 🔔 [Svelte Modals](https://github.com/mattjennings/svelte-modals)
+Astro 5 con páginas estáticas, rutas SSR puntuales e islas Svelte 5. El alojamiento se publica en Vercel y recibe consultas por WhatsApp.
 
 ### Mapa de ubicación
 
@@ -13,4 +8,8 @@ El mapa usa Maps Embed API con `PUBLIC_API_KEY`. Google requiere que la API y la
 
 ### Información para agentes
 
-`src/lib/agentMarkdown.ts` genera `/llms.txt`, `/llms-full.txt` y `/agent-home.md` a partir de los datos que comparte el sitio. Para validar los archivos publicados, corré `npm run build` y después `npm run test:agent-readiness`. El [protocolo de evaluación](tests/agent-evaluation.md) describe cómo comparar las tres fuentes con un modelo externo.
+El sitio Astro publica HTML, Markdown, JSON-LD y datos WebMCP en español, inglés y portugués. Los resúmenes de `/llms.txt`, `/llms-full.txt` y `/agent-home.md` están en español. [Recursos para agentes](https://ucihuen.com.ar/agents)
+
+- [Validación determinista, smoke nativo y evaluaciones con IA](tests/webmcp/README.md)
+- [Benchmark de descubrimiento orgánico](tests/webmcp/discovery.md)
+- [Comparación de documentos para agentes](tests/agent-evaluation.md)

@@ -2,7 +2,21 @@ import es from '../../messages/es.json';
 import en from '../../messages/en.json';
 import pt from '../../messages/pt.json';
 
-const messages: Record<string, Record<string, string>> = { es, en, pt };
+import { airbnbCabinCapacity, lodgingAddressText } from './config';
+
+const messages: Record<string, Record<string, string>> = Object.fromEntries(
+	Object.entries({ es, en, pt }).map(([locale, entries]) => [
+		locale,
+		Object.fromEntries(
+			Object.entries(entries).map(([key, value]) => [
+				key,
+				key === 'faq_booking_answer'
+					? value.replace('{capacity}', String(airbnbCabinCapacity))
+					: value.replaceAll('{address}', lodgingAddressText)
+			])
+		)
+	])
+);
 
 export function getMessages(locale: string): Record<string, string> {
 	return messages[locale] || messages['es'];

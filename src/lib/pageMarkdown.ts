@@ -1,8 +1,8 @@
 import { bookingOptions, MAP_URL, PHONE, SITE_URL } from './config';
-import { getAgentTools, stayTopics } from './data/agentTools';
+import { getAgentParameters, getAgentTools } from './data/agentTools';
 import { excursionInfo, excursions } from './data/excursions';
 import { getPhotos } from './data/photos';
-import { amenityIcons, getCabins } from './data/stay';
+import { getStay } from './data/stay';
 import { sitePageUrl } from './i18n';
 import { getMessages, t } from './messages';
 import { type sitePages } from './sitePages';
@@ -12,9 +12,13 @@ type SitePage = (typeof sitePages)[number];
 export function renderPageMarkdown(page: SitePage) {
 	const { path, locale, title, description, lastmod } = page;
 	const m = getMessages(locale);
-	const cabins = getCabins(locale);
+	const stay = getStay(locale);
+	const cabins = stay.cabins;
 	const booking = bookingOptions
-		.map(({ name, url, phone }) => `- [${name}](${url})${phone ? ' · ' + phone : ''}`)
+		.map(
+			({ name, url, phone, cabinCapacity }) =>
+				`- [${cabinCapacity ? t(locale, 'booking_airbnb_scope', { capacity: cabinCapacity }) : name}](${url})${phone ? ' · ' + phone : ''}`
+		)
 		.join('\n');
 	let content: string;
 
@@ -27,14 +31,12 @@ export function renderPageMarkdown(page: SitePage) {
 					cabins
 						.map(
 							(cabin) =>
-								`### ${cabin.title}\n\n${cabin.floors}. ${cabin.rooms.join(', ')}.\n\n[${m.nav_gallery}](${sitePageUrl('/galeria', locale)}#${cabin.id})${cabin.bedrooms === null ? '\n\n' + m.agent_bedroom_note : ''}`
+								`### ${cabin.title}\n\n${cabin.floors}. ${cabin.rooms.join(', ')}.\n\n[${m.nav_gallery}](${sitePageUrl('/galeria', locale)}#${cabin.id})`
 						)
 						.join('\n\n'),
-				`## ${m.home_map}\n\n${m.faq_location_answer}\n\n${m.home_desc_2_before} ${m.home_desc_2_link}${m.home_desc_2_after}\n\n[${m.home_directions}](${MAP_URL})`,
-				`## ${m.home_amenities_title}\n\n${m.home_amenities_desc}\n\n` +
-					Object.keys(amenityIcons)
-						.map((key) => '- ' + m[key])
-						.join('\n'),
+				`## ${m.home_map}\n\n${stay.location}\n\n${stay.nearby}\n\n[${m.home_directions}](${MAP_URL})`,
+				`## ${m.home_amenities_title}\n\n${stay.amenities}\n\n` +
+					stay.amenityList.map((name) => '- ' + name).join('\n'),
 				...['pets', 'parking', 'breakfast', 'wifi'].map(
 					(key) => `## ${m[`faq_${key}_question`]}\n\n${m[`faq_${key}_answer`]}`
 				)
@@ -67,14 +69,13 @@ export function renderPageMarkdown(page: SitePage) {
 	}
 
 	if (path === '/agents') {
+		const params = getAgentParameters(locale);
 		content +=
 			'\n\n' +
-			Object.values(getAgentTools(locale))
-				.map((tool) => `- \`${tool.name}\` — ${tool.description}`)
+			Object.entries(getAgentTools(locale))
+				.map(([key, tool]) => `- \`${tool.name}\` — ${tool.description} ${params[key]}`.trimEnd())
 				.join('\n');
-		content +=
-			'\n\n' +
-			`\`get_stay_information\` — \`topic\`: ${stayTopics.join(', ')}.\n\n[llms.txt](${SITE_URL}/llms.txt) · [llms-full.txt](${SITE_URL}/llms-full.txt)`;
+		content += `\n\n[llms.txt](${SITE_URL}/llms.txt) · [llms-full.txt](${SITE_URL}/llms-full.txt)`;
 	}
 	if (path === '/' || path === '/contact') {
 		content += `\n\n## ${m.home_booking}\n\n${m.booking_agent_availability}\n\n${booking}`;

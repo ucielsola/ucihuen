@@ -78,18 +78,13 @@ const { m } = Astro.props;
 </dialog>
 
 <script>
+	import { inquiryMessage, localDay } from '$lib/inquiry.mjs';
+
 	function initInquiry(dialog: HTMLDialogElement, trigger: HTMLAnchorElement) {
 		const form = dialog.querySelector('form')!;
 		const checkin = form.querySelector<HTMLInputElement>('#checkin')!;
 		const checkout = form.querySelector<HTMLInputElement>('#checkout')!;
 		const direct = dialog.querySelector<HTMLAnchorElement>('.direct')!;
-		const localDay = new Intl.DateTimeFormat('sv-SE', {
-			timeZone: 'America/Argentina/Buenos_Aires'
-		});
-		const displayDate = new Intl.DateTimeFormat(document.documentElement.lang, {
-			dateStyle: 'medium',
-			timeZone: 'UTC'
-		});
 
 		function updateDates() {
 			const today = localDay.format(new Date());
@@ -119,20 +114,19 @@ const { m } = Astro.props;
 
 		// Only the assembled draft gets a query parameter. The direct link bypasses the form.
 		form.addEventListener('formdata', (event) => {
-			const details: string[] = [];
 			const controls = form.querySelectorAll<
 				HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
 			>('input, select, textarea');
-			for (const control of controls) {
-				const value = control.value.trim();
-				if (!value) continue;
-				const label = control.labels![0].querySelector('span')!.textContent;
-				const text = control.type === 'date' ? displayDate.format(new Date(value)) : value;
-				details.push(`*${label}*: ${text}`);
-			}
-			if (details.length) {
-				event.formData.set('text', form.dataset.greeting + '\n\n' + details.join('\n'));
-			}
+			const message = inquiryMessage(
+				document.documentElement.lang,
+				form.dataset.greeting!,
+				Array.from(controls, (control) => ({
+					value: control.value.trim(),
+					label: control.labels![0].querySelector('span')!.textContent,
+					date: control.type === 'date'
+				}))
+			);
+			if (message) event.formData.set('text', message);
 		});
 		form.addEventListener('submit', () => dialog.close());
 	}

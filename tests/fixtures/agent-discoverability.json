@@ -38,21 +38,21 @@
 			"question": "What is the difference between the two cabins?",
 			"expected": [
 				"The larger cabin fits up to seven, has two floors and has two bedrooms.",
-				"The smaller cabin fits up to four, has one floor and is described with a kitchen-dining room and a living room with futons.",
-				"The smaller cabin's bedroom count needs confirmation because the homepage and gallery disagree."
+				"The smaller cabin fits up to four, has one floor and is described with a kitchen-dining room and a living and dining room with two beds.",
+				"The smaller cabin has one bedroom and two beds in the living and dining room."
 			],
-			"unsupported": ["A confirmed bedroom count for the smaller cabin or unlisted floor area."],
+			"unsupported": ["A second bedroom for the smaller cabin or unlisted floor area."],
 			"htmlSources": ["/", "/en", "/pt", "/galeria"]
 		},
 		{
 			"id": "four-person-bedrooms",
 			"question": "Does the cabin for four have one or two bedrooms?",
 			"expected": [
-				"The bedroom count needs confirmation.",
-				"The homepage describes two bedrooms and the gallery describes one.",
+				"The cabin for four has one bedroom.",
+				"It also has two beds in the living and dining room.",
 				"Confirm the layout with Ucihuen through WhatsApp."
 			],
-			"unsupported": ["A definitive bedroom count or a claim that the homepage and gallery agree."],
+			"unsupported": ["A second bedroom or unlisted bed sizes."],
 			"htmlSources": ["/", "/en", "/pt", "/contact"]
 		},
 		{

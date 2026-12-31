@@ -1,6 +1,6 @@
 ---
-import { getMessages } from '$lib/messages';
-import { AIRBNB_URL, BOOKING_URL, PHONE, WHATSAPP_URL } from '$lib/config';
+import { getMessages, t } from '$lib/messages';
+import { AIRBNB_URL, airbnbCabinCapacity, BOOKING_URL, PHONE, WHATSAPP_URL } from '$lib/config';
 
 import Arrow from './Arrow.astro';
 import WhatsAppInquiry from './WhatsAppInquiry.astro';
@@ -33,7 +33,7 @@ const m = getMessages(locale);
 				>{m.booking_booking}<Arrow /></a
 			>
 			<a href={AIRBNB_URL} target="_blank" rel="noopener noreferrer nofollow"
-				>{m.booking_airbnb}<Arrow /></a
+				>{t(locale, 'booking_airbnb_scope', { capacity: airbnbCabinCapacity })}<Arrow /></a
 			>
 		</div>
 	</section><div class="fine-print">
